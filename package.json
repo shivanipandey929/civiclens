@@ -1,0 +1,20 @@
+{
+  "name": "civiclens",
+  "version": "1.0.0",
+  "description": "CivicLens – Smart Civic Issue Reporting & Resolution Platform",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "npm --prefix server run dev",
+    "client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "smoke": "node server/smoke-test.js",
+    "test": "node server/test-api.js && node server/test-auth-suite.js",
+    "test:api": "node server/test-api.js",
+    "test:auth": "node server/test-auth-suite.js",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

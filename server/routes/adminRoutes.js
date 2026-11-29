@@ -1,0 +1,28 @@
+import express from 'express';
+import {
+  getAdminReports,
+  updateReport,
+  getAdminAnalytics,
+  getUsers,
+  updateUserRole,
+  getFieldOfficers
+} from '../controllers/adminController.js';
+import { protect } from '../middleware/auth.js';
+import { authorize } from '../middleware/role.js';
+
+const router = express.Router();
+
+// Protect all admin routes with authentication & role-based authorization
+router.use(protect);
+router.use(authorize('admin', 'field'));
+
+router.get('/reports', getAdminReports);
+router.patch('/reports/:id', updateReport);
+router.get('/analytics', getAdminAnalytics);
+router.get('/field-officers', getFieldOfficers);
+
+// Admin-only management endpoints
+router.get('/users', authorize('admin'), getUsers);
+router.patch('/users/:id/role', authorize('admin'), updateUserRole);
+
+export default router;
