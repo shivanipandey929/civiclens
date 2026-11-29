@@ -76,6 +76,8 @@ const FieldDashboard = () => {
       const res = await api.patch(`/api/admin/reports/${selectedCase._id}`, {
         status: newStatus,
         statusNote: completionNotes,
+        resolutionNotes: completionNotes,
+        resolutionImageUrl: completionPhoto,
         visibility: 'public'
       });
 

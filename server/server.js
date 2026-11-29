@@ -10,6 +10,7 @@ import { verifyTransporter } from './config/email.js';
 import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { autoSeedIfEmpty } from './utils/seedData.js';
 
@@ -75,6 +76,7 @@ app.post('/api/contact', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Catch-all 404 for undefined API endpoints
 app.use('/api/*', (req, res) => {

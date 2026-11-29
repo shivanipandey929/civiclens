@@ -5,7 +5,10 @@ import {
   getAdminAnalytics,
   getUsers,
   updateUserRole,
-  getFieldOfficers
+  getFieldOfficers,
+  bulkUpdateReports,
+  getSystemActivity,
+  exportReportsCSV
 } from '../controllers/adminController.js';
 import { protect } from '../middleware/auth.js';
 import { authorize } from '../middleware/role.js';
@@ -17,8 +20,11 @@ router.use(protect);
 router.use(authorize('admin', 'field'));
 
 router.get('/reports', getAdminReports);
+router.get('/reports/export', authorize('admin'), exportReportsCSV);
+router.patch('/reports/bulk', authorize('admin'), bulkUpdateReports);
 router.patch('/reports/:id', updateReport);
 router.get('/analytics', getAdminAnalytics);
+router.get('/activity', getSystemActivity);
 router.get('/field-officers', getFieldOfficers);
 
 // Admin-only management endpoints

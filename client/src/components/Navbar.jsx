@@ -33,11 +33,8 @@ const Navbar = () => {
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[6px] bg-[#000000] flex items-center justify-center text-white shrink-0">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
+            <div className="w-8 h-8 rounded-[8px] bg-[#000000] flex items-center justify-center text-white shrink-0">
+              <MapPin className="w-4 h-4 text-white" />
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-base tracking-tight text-[#000000] leading-none">

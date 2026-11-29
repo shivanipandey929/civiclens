@@ -1,6 +1,8 @@
 import Report from '../models/Report.js';
 import StatusUpdate from '../models/StatusUpdate.js';
 import User from '../models/User.js';
+import Notification from '../models/Notification.js';
+import Comment from '../models/Comment.js';
 import { calculatePriorityScore } from '../utils/priorityCalculator.js';
 
 // @desc    Admin report queue with advanced filters, priority sort and pagination
@@ -158,6 +160,25 @@ export const updateReport = async (req, res, next) => {
         visibility: visibility || 'public',
         updatedBy: req.user._id
       });
+    }
+
+    // Trigger Notification for Citizen
+    if (statusChanged && report.createdBy) {
+      await Notification.create({
+        recipient: report.createdBy,
+        report: report._id,
+        type: report.status === 'Resolved' ? 'resolved' : 'status_change',
+        title: report.status === 'Resolved' ? 'Report Resolved!' : `Status Update: ${report.status}`,
+        message: `Your report "${report.title}" was updated to ${report.status}.`
+      }).catch(() => null);
+    } else if ((assignedName || assignedTeam) && report.createdBy) {
+      await Notification.create({
+        recipient: report.createdBy,
+        report: report._id,
+        type: 'assignment',
+        title: 'Officer Assigned',
+        message: `Officer ${assignedName || 'Field Team'} has been assigned to report "${report.title}".`
+      }).catch(() => null);
     }
 
     // Fetch refreshed status history
@@ -402,6 +423,180 @@ export const getFieldOfficers = async (req, res, next) => {
       success: true,
       officers
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Bulk status update for multiple reports
+// @route   PATCH /api/admin/reports/bulk
+// @access  Private (Admin)
+export const bulkUpdateReports = async (req, res, next) => {
+  try {
+    const { reportIds, status, note } = req.body;
+    if (!Array.isArray(reportIds) || reportIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Please select at least one report.' });
+    }
+    if (!status) {
+      return res.status(400).json({ success: false, message: 'Target status is required.' });
+    }
+
+    const updateFields = { status };
+    if (status === 'Resolved') {
+      updateFields.resolvedAt = new Date();
+    }
+
+    const reports = await Report.find({ _id: { $in: reportIds } });
+
+    await Report.updateMany({ _id: { $in: reportIds } }, { $set: updateFields });
+
+    for (const report of reports) {
+      await StatusUpdate.create({
+        reportId: report._id,
+        status,
+        note: note || `Bulk status update to ${status}`,
+        visibility: 'public',
+        updatedBy: req.user._id
+      }).catch(() => null);
+
+      if (report.createdBy) {
+        await Notification.create({
+          recipient: report.createdBy,
+          report: report._id,
+          type: status === 'Resolved' ? 'resolved' : 'status_change',
+          title: status === 'Resolved' ? 'Report Resolved!' : `Status Update: ${status}`,
+          message: `Your report "${report.title}" was updated to ${status}.`
+        }).catch(() => null);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: `Successfully updated ${reports.length} report(s) to ${status}.`,
+      updatedCount: reports.length
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Activity feed across the system
+// @route   GET /api/admin/activity
+// @access  Private (Admin / Field)
+export const getSystemActivity = async (req, res, next) => {
+  try {
+    const [recentUpdates, recentReports, recentComments] = await Promise.all([
+      StatusUpdate.find({ visibility: 'public' })
+        .populate('reportId', 'reportCode title category')
+        .populate('updatedBy', 'name role')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+      Report.find()
+        .populate('createdBy', 'name')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+      Comment.find()
+        .populate('report', 'reportCode title')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean()
+    ]);
+
+    const events = [];
+
+    recentReports.forEach((r) => {
+      events.push({
+        id: `rep-${r._id}`,
+        type: 'report_created',
+        title: `New Report: ${r.title}`,
+        detail: `Category: ${r.category} | Severity: ${r.severity} | Location: ${r.addressLabel}`,
+        reportCode: r.reportCode,
+        reportId: r._id,
+        actor: r.createdBy?.name || 'Citizen',
+        actorRole: 'citizen',
+        timestamp: r.createdAt
+      });
+    });
+
+    recentUpdates.forEach((u) => {
+      if (!u.reportId) return;
+      events.push({
+        id: `upd-${u._id}`,
+        type: 'status_update',
+        title: `Status Changed to ${u.status}`,
+        detail: u.note || `Report ${u.reportId?.reportCode} marked as ${u.status}.`,
+        reportCode: u.reportId?.reportCode,
+        reportId: u.reportId?._id,
+        actor: u.updatedBy?.name || 'System Operator',
+        actorRole: u.updatedBy?.role || 'admin',
+        timestamp: u.createdAt
+      });
+    });
+
+    recentComments.forEach((c) => {
+      if (!c.report) return;
+      events.push({
+        id: `cmt-${c._id}`,
+        type: 'comment',
+        title: `Comment Added by ${c.authorName}`,
+        detail: `"${c.text}" on report ${c.report?.reportCode}`,
+        reportCode: c.report?.reportCode,
+        reportId: c.report?._id,
+        actor: c.authorName,
+        actorRole: c.authorRole,
+        timestamp: c.createdAt
+      });
+    });
+
+    events.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    res.json({
+      success: true,
+      events: events.slice(0, 30)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Export filtered reports to CSV
+// @route   GET /api/admin/reports/export
+// @access  Private (Admin)
+export const exportReportsCSV = async (req, res, next) => {
+  try {
+    const { category, status, severity } = req.query;
+    const query = {};
+    if (category && category !== 'All') query.category = category;
+    if (status && status !== 'All') query.status = status;
+    if (severity && severity !== 'All') query.severity = severity;
+
+    const reports = await Report.find(query)
+      .populate('createdBy', 'name email phone')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const headers = ['Report Code', 'Title', 'Category', 'Severity', 'Status', 'Priority Score', 'Address', 'Latitude', 'Longitude', 'Created By', 'Created At'];
+    const rows = reports.map((r) => [
+      r.reportCode,
+      `"${(r.title || '').replace(/"/g, '""')}"`,
+      r.category,
+      r.severity,
+      r.status,
+      r.priorityScore || 0,
+      `"${(r.addressLabel || '').replace(/"/g, '""')}"`,
+      r.location?.coordinates?.[1] || '',
+      r.location?.coordinates?.[0] || '',
+      r.createdBy?.name || '',
+      r.createdAt ? new Date(r.createdAt).toISOString() : ''
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="civiclens_reports_${Date.now()}.csv"`);
+    res.status(200).send(csvContent);
   } catch (error) {
     next(error);
   }

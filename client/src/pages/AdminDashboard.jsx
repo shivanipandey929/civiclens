@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useAlert } from '../context/AlertContext';
@@ -22,7 +23,10 @@ import {
   Calendar,
   Layers,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Download,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import {
   BarChart,
@@ -72,6 +76,22 @@ const AdminDashboard = () => {
   const [statusNote, setStatusNote] = useState('');
   const [visibility, setVisibility] = useState('public');
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // Bulk actions & Selection state
+  const [selectedReportIds, setSelectedReportIds] = useState([]);
+  const [bulkStatus, setBulkStatus] = useState('Verified');
+  const [isBulking, setIsBulking] = useState(false);
+
+  const location = useLocation();
+
+  // Listen to tab query param (e.g., /app/dashboard?tab=triage or ?tab=users)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab && ['triage', 'analytics', 'map', 'users'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [location.search]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -167,6 +187,67 @@ const AdminDashboard = () => {
     } catch {
       showAlert('Failed to update user role', 'error');
     }
+  };
+
+  const handleBulkUpdate = async () => {
+    if (selectedReportIds.length === 0) return;
+    setIsBulking(true);
+    try {
+      const res = await api.patch('/api/admin/reports/bulk', {
+        reportIds: selectedReportIds,
+        status: bulkStatus
+      });
+      if (res.data?.success) {
+        showAlert(res.data.message || `Updated ${selectedReportIds.length} reports to ${bulkStatus}`, 'success');
+        setSelectedReportIds([]);
+        fetchDashboardData();
+      }
+    } catch (err) {
+      showAlert(err.response?.data?.message || 'Bulk update failed', 'error');
+    } finally {
+      setIsBulking(false);
+    }
+  };
+
+  const handleExportCSV = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (filterCategory !== 'All') params.append('category', filterCategory);
+      if (filterStatus !== 'All') params.append('status', filterStatus);
+      if (filterSeverity !== 'All') params.append('severity', filterSeverity);
+
+      const res = await api.get(`/api/admin/reports/export?${params.toString()}`, {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `civiclens_triage_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showAlert('Filtered triage reports exported to CSV!', 'success');
+    } catch {
+      showAlert('Failed to export CSV report data.', 'error');
+    }
+  };
+
+  const toggleSelectAll = (currentPageReports) => {
+    const allSelected = currentPageReports.every((r) => selectedReportIds.includes(r._id));
+    if (allSelected) {
+      setSelectedReportIds((prev) =>
+        prev.filter((id) => !currentPageReports.some((r) => r._id === id))
+      );
+    } else {
+      const pageIds = currentPageReports.map((r) => r._id);
+      setSelectedReportIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    }
+  };
+
+  const toggleSelectReport = (id) => {
+    setSelectedReportIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const metrics = analytics?.metrics || {
@@ -301,33 +382,84 @@ const AdminDashboard = () => {
         <Card className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#0F172A]">Incident Triage Queue</h2>
-              <p className="text-xs text-[#64748B]">
-                Sorted by priority score (Severity + Age + Spatial Density)
+              <h2 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">Incident Triage Queue</h2>
+              <p className="text-xs text-[#545454] dark:text-[#888888]">
+                Sorted by explainable priority score (Severity + Age + Corroboration + Proximity)
               </p>
             </div>
-            <span className="text-xs font-semibold text-[#64748B]">
-              Showing {reports.length} report(s)
-            </span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-semibold text-[#545454] dark:text-[#888888]">
+                Showing {reports.length} report(s)
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Download}
+                onClick={handleExportCSV}
+              >
+                Export CSV
+              </Button>
+            </div>
           </div>
+
+          {/* Bulk Action Bar (Stage 3.5) */}
+          {selectedReportIds.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#F3F3F3] dark:bg-[#202020] border border-[#E2E2E2] dark:border-[#333333] rounded-[10px] animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-black text-xs font-bold flex items-center justify-center">
+                  {selectedReportIds.length}
+                </span>
+                <span className="text-xs font-semibold text-[#000000] dark:text-[#FFFFFF]">
+                  selected report{selectedReportIds.length > 1 ? 's' : ''}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#545454] dark:text-[#888888]">Set Status:</span>
+                <select
+                  value={bulkStatus}
+                  onChange={(e) => setBulkStatus(e.target.value)}
+                  className="px-2.5 py-1 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF]"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleBulkUpdate}
+                  disabled={isBulking}
+                >
+                  {isBulking ? 'Updating...' : 'Apply Status'}
+                </Button>
+                <button
+                  onClick={() => setSelectedReportIds([])}
+                  className="text-xs text-[#545454] dark:text-[#888888] hover:text-[#000000] dark:hover:text-[#FFFFFF] hover:underline px-2 cursor-pointer"
+                >
+                  Deselect all
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Table Filters */}
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#545454] absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="Search reference code, title, street..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-[12px] border border-[#E2E8F0] focus:outline-none focus:border-[#1D4ED8]"
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-[10px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000] dark:focus:border-[#FFFFFF]"
               />
             </div>
 
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-[12px] border border-[#E2E8F0] bg-white text-[#0F172A]"
+              className="px-2.5 py-1.5 text-xs rounded-[10px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF]"
             >
               <option value="All">All Statuses</option>
               {STATUSES.map((s) => (
@@ -338,7 +470,7 @@ const AdminDashboard = () => {
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-[12px] border border-[#E2E8F0] bg-white text-[#0F172A]"
+              className="px-2.5 py-1.5 text-xs rounded-[10px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF]"
             >
               <option value="All">All Categories</option>
               {CATEGORIES.map((c) => (
@@ -349,7 +481,7 @@ const AdminDashboard = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-[12px] border border-[#E2E8F0] bg-white text-[#0F172A] font-semibold"
+              className="px-2.5 py-1.5 text-xs rounded-[10px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF] font-semibold"
             >
               <option value="priorityScore">Sort: Priority Score (High to Low)</option>
               <option value="createdAt">Sort: Submission Date</option>
@@ -357,10 +489,22 @@ const AdminDashboard = () => {
           </div>
 
           {/* Triage Table */}
-          <div className="overflow-x-auto rounded-[12px] border border-[#E2E8F0]">
-            <table className="w-full text-left text-xs text-[#0F172A]">
-              <thead className="bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider border-b border-[#E2E8F0]">
+          <div className="overflow-x-auto rounded-[12px] border border-[#E2E2E2] dark:border-[#2A2A2A]">
+            <table className="w-full text-left text-xs text-[#000000] dark:text-[#FFFFFF]">
+              <thead className="bg-[#F8FAFC] dark:bg-[#1A1A1A] text-[11px] font-bold text-[#545454] dark:text-[#888888] uppercase tracking-wider border-b border-[#E2E2E2] dark:border-[#2A2A2A]">
                 <tr>
+                  <th className="w-10 px-3 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all rows on current page"
+                      checked={
+                        paginatedReports.length > 0 &&
+                        paginatedReports.every((r) => selectedReportIds.includes(r._id))
+                      }
+                      onChange={() => toggleSelectAll(paginatedReports)}
+                      className="rounded border-[#E2E2E2] cursor-pointer"
+                    />
+                  </th>
                   <th className="px-4 py-3">Code / Date</th>
                   <th className="px-4 py-3">Issue Title & Category</th>
                   <th className="px-4 py-3">Location</th>
@@ -370,74 +514,85 @@ const AdminDashboard = () => {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E2E2E2] dark:divide-[#2A2A2A]">
                 {loading ? (
                   <tr>
-                    <td colSpan="7" className="px-4 py-8 text-center text-[#64748B]">
+                    <td colSpan="8" className="px-4 py-8 text-center text-[#545454]">
                       Loading reports...
                     </td>
                   </tr>
                 ) : paginatedReports.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-4 py-8 text-center text-[#64748B]">
+                    <td colSpan="8" className="px-4 py-8 text-center text-[#545454]">
                       No reports match the current triage filters.
                     </td>
                   </tr>
                 ) : (
-                  paginatedReports.map((report) => (
-                    <tr key={report._id} className="hover:bg-[#F8FAFC] transition-colors">
-                      <td className="px-4 py-3">
-                        <a
-                          href={`/app/reports/${report._id}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            window.history.pushState({}, '', `/app/reports/${report._id}`);
-                            window.dispatchEvent(new PopStateEvent('popstate'));
-                          }}
-                          className="font-mono font-bold text-[#1D4ED8] hover:underline"
-                        >
-                          {report.reportCode}
-                        </a>
-                        <div className="text-[10px] text-[#64748B]">
-                          {new Date(report.createdAt).toLocaleDateString()}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 max-w-xs">
-                        <a
-                          href={`/app/reports/${report._id}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            window.history.pushState({}, '', `/app/reports/${report._id}`);
-                            window.dispatchEvent(new PopStateEvent('popstate'));
-                          }}
-                          className="font-semibold text-[#0F172A] hover:text-[#1D4ED8] hover:underline line-clamp-1 block"
-                        >
-                          {report.title}
-                        </a>
-                        <span className="text-[10px] text-[#64748B]">{report.category}</span>
-                      </td>
-                      <td className="px-4 py-3 text-[#64748B] truncate max-w-[160px]">
-                        {report.addressLabel}
-                      </td>
-                      <td className="px-4 py-3">
-                        <PriorityBadge score={report.priorityScore} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={report.status} size="sm">{report.status}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-[#64748B]">
-                        {report.assignedTo?.name || 'Unassigned'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => handleOpenDrawer(report)}
-                          className="px-3 py-1 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold rounded-[8px] text-[11px] transition-colors cursor-pointer"
-                        >
-                          Triage & Dispatch
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  paginatedReports.map((report) => {
+                    const isSelected = selectedReportIds.includes(report._id);
+                    return (
+                      <tr
+                        key={report._id}
+                        className={`transition-colors ${
+                          isSelected
+                            ? 'bg-[#F0F5FF] dark:bg-[#1B2230]'
+                            : 'hover:bg-[#F9FAFB] dark:hover:bg-[#1A1A1A]'
+                        }`}
+                      >
+                        <td className="w-10 px-3 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select report ${report.reportCode}`}
+                            checked={isSelected}
+                            onChange={() => toggleSelectReport(report._id)}
+                            className="rounded border-[#E2E2E2] cursor-pointer"
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <Link
+                            to={`/app/reports/${report._id}`}
+                            className="font-mono font-bold text-[#276EF1] hover:underline"
+                          >
+                            {report.reportCode}
+                          </Link>
+                          <div className="text-[10px] text-[#545454] dark:text-[#888888]">
+                            {new Date(report.createdAt).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 max-w-xs">
+                          <Link
+                            to={`/app/reports/${report._id}`}
+                            className="font-semibold text-[#000000] dark:text-[#FFFFFF] hover:text-[#276EF1] line-clamp-1 block"
+                          >
+                            {report.title}
+                          </Link>
+                          <span className="text-[10px] text-[#545454] dark:text-[#888888]">
+                            {report.category}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-[#545454] dark:text-[#888888] truncate max-w-[160px]">
+                          {report.addressLabel}
+                        </td>
+                        <td className="px-4 py-3">
+                          <PriorityBadge score={report.priorityScore} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={report.status} size="sm">{report.status}</Badge>
+                        </td>
+                        <td className="px-4 py-3 text-[#545454] dark:text-[#888888]">
+                          {report.assignedTo?.name || 'Unassigned'}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => handleOpenDrawer(report)}
+                            className="px-3 py-1 bg-[#000000] hover:bg-[#1F1F1F] dark:bg-[#FFFFFF] dark:hover:bg-[#EEEEEE] text-white dark:text-black font-bold rounded-[8px] text-[11px] transition-colors cursor-pointer"
+                          >
+                            Triage & Dispatch
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

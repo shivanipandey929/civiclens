@@ -56,3 +56,172 @@
   z-index: 10;
   border-radius: inherit;
 }
+
+/* Animated Auth Background keyframes */
+@keyframes drawStreet {
+  0% {
+    stroke-dashoffset: 1600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes pinDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pinPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes floatDrift {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes authFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-card-enter {
+  animation: authFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.auth-anim-paused * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-anim-item {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .auth-card-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================== */
+/* DARK MODE (Black #000000 background, #141414 surfaces, white text) */
+/* ============================================================== */
+html.dark,
+html.dark body {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark h5,
+html.dark h6 {
+  color: #FFFFFF !important;
+}
+
+html.dark .card-standard,
+html.dark .bg-white {
+  background-color: #141414 !important;
+  color: #FFFFFF;
+  border-color: #262626 !important;
+}
+
+html.dark .bg-\[\#F6F6F6\] {
+  background-color: #000000 !important;
+}
+
+html.dark .bg-\[\#F3F3F3\] {
+  background-color: #1C1C1C !important;
+  color: #FFFFFF !important;
+}
+
+html.dark .border-\[\#E2E2E2\],
+html.dark .border-\[\#E2E8F0\] {
+  border-color: #262626 !important;
+}
+
+html.dark .text-\[\#000000\],
+html.dark .text-\[\#0F172A\] {
+  color: #FFFFFF !important;
+}
+
+html.dark .text-\[\#545454\],
+html.dark .text-\[\#64748B\] {
+  color: #A3A3A3 !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #1C1C1C !important;
+  color: #FFFFFF !important;
+  border-color: #262626 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #737373 !important;
+}
+
+html.dark aside {
+  background-color: #141414 !important;
+  border-color: #262626 !important;
+}
+
+html.dark header {
+  background-color: #141414 !important;
+  border-color: #262626 !important;
+}
+
+/* Print Friendly Styles */
+@media print {
+  header, aside, nav, .no-print, button:not(.print-include) {
+    display: none !important;
+  }
+  body, main {
+    background: white !important;
+    color: black !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}

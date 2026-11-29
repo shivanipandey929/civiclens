@@ -111,6 +111,9 @@ const RegisterPage = () => {
   return (
     <div className="w-full bg-white rounded-[12px] border border-[#E2E2E2] p-6 sm:p-8 space-y-5">
       <div>
+        <div className="text-[11px] font-bold tracking-wider text-[#545454] uppercase mb-1">
+          Report. Track. Resolve.
+        </div>
         <h1 className="text-xl font-bold text-[#000000] tracking-tight">
           Create Your Account
         </h1>

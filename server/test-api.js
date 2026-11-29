@@ -163,7 +163,61 @@ async function runTests() {
     );
     if (detailRes.status !== 200) throw new Error('Report detail check failed');
 
-    console.log('🎉 ALL 9 END-TO-END TEST SUITE CASES PASSED WITH 100% SUCCESS!');
+    // 10. Citizen "Me too" Upvote
+    console.log('🔟 Testing POST /api/reports/:id/upvote (Corroboration)...');
+    const upvoteRes = await request('POST', `/api/reports/${createdReportId}/upvote`, null, citizenToken);
+    console.log(`   Status: ${upvoteRes.status}, Upvoted: ${upvoteRes.data?.upvoted}, Count: ${upvoteRes.data?.upvoteCount}`);
+    if (upvoteRes.status !== 200 || !upvoteRes.data?.upvoted) throw new Error('Upvote test failed');
+
+    // 11. Public Comments
+    console.log('1️⃣1️⃣ Testing POST & GET /api/reports/:id/comments (Discussion thread)...');
+    const addCommentRes = await request(
+      'POST',
+      `/api/reports/${createdReportId}/comments`,
+      { text: 'Verified from location. Pedestrians should take alternate walkway.' },
+      citizenToken
+    );
+    console.log(`   Status: ${addCommentRes.status}, Comment ID: ${addCommentRes.data?.comment?._id}`);
+    if (addCommentRes.status !== 201) throw new Error('Add comment test failed');
+
+    const getCommentsRes = await request('GET', `/api/reports/${createdReportId}/comments`);
+    console.log(`   Status: ${getCommentsRes.status}, Comments count: ${getCommentsRes.data?.comments?.length}`);
+    if (getCommentsRes.status !== 200 || getCommentsRes.data?.comments?.length < 1) throw new Error('Get comments test failed');
+
+    // 12. Notifications
+    console.log('1️⃣2️⃣ Testing GET & PATCH /api/notifications (Notifications system)...');
+    const notifsRes = await request('GET', '/api/notifications', null, citizenToken);
+    console.log(`   Status: ${notifsRes.status}, Unread: ${notifsRes.data?.unreadCount}`);
+    if (notifsRes.status !== 200) throw new Error('Get notifications test failed');
+
+    const readAllRes = await request('PATCH', '/api/notifications/read-all', null, citizenToken);
+    console.log(`   Status: ${readAllRes.status}, Success: ${readAllRes.data?.success}`);
+    if (readAllRes.status !== 200) throw new Error('Mark all notifications read failed');
+
+    // 13. Admin Activity Feed
+    console.log('1️⃣3️⃣ Testing GET /api/admin/activity (Activity feed)...');
+    const activityRes = await request('GET', '/api/admin/activity', null, adminToken);
+    console.log(`   Status: ${activityRes.status}, Events: ${activityRes.data?.events?.length}`);
+    if (activityRes.status !== 200) throw new Error('Admin activity feed test failed');
+
+    // 14. Admin CSV Export
+    console.log('1️⃣4️⃣ Testing GET /api/admin/reports/export (CSV export)...');
+    const exportRes = await request('GET', '/api/admin/reports/export', null, adminToken);
+    console.log(`   Status: ${exportRes.status}`);
+    if (exportRes.status !== 200) throw new Error('Admin CSV export test failed');
+
+    // 15. Admin Bulk Update
+    console.log('1️⃣5️⃣ Testing PATCH /api/admin/reports/bulk (Bulk operations)...');
+    const bulkRes = await request(
+      'PATCH',
+      '/api/admin/reports/bulk',
+      { reportIds: [createdReportId], status: 'Verified' },
+      adminToken
+    );
+    console.log(`   Status: ${bulkRes.status}, Updated: ${bulkRes.data?.updatedCount}`);
+    if (bulkRes.status !== 200 || bulkRes.data?.updatedCount !== 1) throw new Error('Admin bulk update test failed');
+
+    console.log('🎉 ALL 15 END-TO-END TEST SUITE CASES PASSED WITH 100% SUCCESS!');
     await closeDB();
     process.exit(0);
   } catch (err) {

@@ -11,7 +11,8 @@ import {
   Lightbulb,
   Trash2,
   Waves,
-  Wrench
+  Wrench,
+  ThumbsUp
 } from 'lucide-react';
 
 const getCategoryIcon = (category) => {
@@ -41,19 +42,20 @@ const ReportCard = ({ report, isSelected = false, onClick }) => {
   const detailUrl = isDashboardContext ? `/app/reports/${report._id}` : `/reports/${report._id}`;
 
   const hasPhoto = Boolean(report.imageUrl) && !imageError;
+  const upvoteCount = report.upvoteCount || report.upvotes?.length || 0;
 
   return (
     <div
       id={`report-card-${report._id}`}
       onClick={onClick}
-      className={`bg-white rounded-[16px] border transition-all duration-150 overflow-hidden flex flex-col justify-between ${
+      className={`bg-white dark:bg-[#141414] rounded-[16px] border transition-all duration-150 overflow-hidden flex flex-col justify-between ${
         isSelected
-          ? 'border-[#1D4ED8] ring-2 ring-[#EFF6FF] shadow-md'
-          : 'border-[#E2E8F0] hover:border-[#CBD5E1] hover:shadow-xs'
+          ? 'border-[#000000] dark:border-[#FFFFFF] ring-2 ring-[#E2E2E2] dark:ring-[#333333] shadow-md'
+          : 'border-[#E2E2E2] dark:border-[#222222] hover:border-[#CCCCCC] dark:hover:border-[#444444] hover:shadow-xs'
       }`}
     >
-      {/* Photo Header or Neutral Category Placeholder */}
-      <div className="h-40 w-full bg-[#F8FAFC] border-b border-[#E2E8F0] overflow-hidden relative">
+      {/* Photo Header or Category Placeholder */}
+      <div className="h-40 w-full bg-[#F6F6F6] dark:bg-[#1E1E1E] border-b border-[#E2E2E2] dark:border-[#222222] overflow-hidden relative">
         {hasPhoto ? (
           <img
             src={report.imageUrl}
@@ -62,9 +64,9 @@ const ReportCard = ({ report, isSelected = false, onClick }) => {
             onError={() => setImageError(true)}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#EFF6FF]/60 text-[#1D4ED8]">
-            <CategoryIcon className="w-8 h-8 text-[#1D4ED8] mb-1.5 opacity-80" />
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+          <div className="w-full h-full flex flex-col items-center justify-center bg-[#F3F3F3] dark:bg-[#1C1C1C] text-[#545454] dark:text-[#888888]">
+            <CategoryIcon className="w-8 h-8 text-[#000000] dark:text-[#FFFFFF] mb-1.5 opacity-80" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">
               {report.category}
             </span>
           </div>
@@ -72,7 +74,7 @@ const ReportCard = ({ report, isSelected = false, onClick }) => {
 
         {/* Top Badges */}
         <div className="absolute top-2.5 left-2.5">
-          <span className="font-mono text-[11px] font-bold bg-[#0F172A]/80 text-white px-2 py-0.5 rounded-[8px] backdrop-blur-xs">
+          <span className="font-mono text-[11px] font-bold bg-[#000000]/80 dark:bg-[#FFFFFF]/90 text-white dark:text-black px-2 py-0.5 rounded-[8px] backdrop-blur-xs">
             {report.reportCode}
           </span>
         </div>
@@ -84,28 +86,36 @@ const ReportCard = ({ report, isSelected = false, onClick }) => {
       {/* Card Content */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
-          <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider mb-1">
+          <div className="text-[11px] font-bold text-[#545454] dark:text-[#888888] uppercase tracking-wider mb-1">
             {report.category}
           </div>
-          <h3 className="text-sm font-bold text-[#0F172A] line-clamp-1 mb-1 leading-snug">
+          <h3 className="text-sm font-bold text-[#000000] dark:text-[#FFFFFF] line-clamp-1 mb-1 leading-snug">
             {report.title}
           </h3>
-          <p className="text-xs text-[#64748B] line-clamp-2 mb-3 leading-relaxed">
+          <p className="text-xs text-[#545454] dark:text-[#A0A0A0] line-clamp-2 mb-3 leading-relaxed">
             {report.description}
           </p>
-          <div className="flex items-center gap-1.5 text-xs text-[#64748B] mb-3">
-            <MapPin className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-[#545454] dark:text-[#888888] mb-3">
+            <MapPin className="w-3.5 h-3.5 text-[#888888] shrink-0" />
             <span className="truncate">{report.addressLabel}</span>
           </div>
         </div>
 
-        {/* Card Footer: Priority Score & View Report Link */}
-        <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between mt-auto">
-          <PriorityBadge score={report.priorityScore} />
+        {/* Card Footer: Priority Score, Upvote Count & View Report Link */}
+        <div className="pt-3 border-t border-[#E2E2E2] dark:border-[#222222] flex items-center justify-between mt-auto">
+          <div className="flex items-center gap-2">
+            <PriorityBadge score={report.priorityScore} />
+            {upvoteCount > 0 && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#F3F3F3] dark:bg-[#202020] text-[#545454] dark:text-[#A0A0A0]">
+                <ThumbsUp className="w-3 h-3" />
+                {upvoteCount}
+              </span>
+            )}
+          </div>
 
           <Link
             to={detailUrl}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] hover:text-[#276EF1] dark:hover:text-[#276EF1] hover:underline"
           >
             <span>View report</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -1,6 +1,8 @@
 import User from '../models/User.js';
 import Report from '../models/Report.js';
 import StatusUpdate from '../models/StatusUpdate.js';
+import Notification from '../models/Notification.js';
+import Comment from '../models/Comment.js';
 import { calculatePriorityScore } from './priorityCalculator.js';
 
 const SAMPLE_IMAGES = {
@@ -20,6 +22,8 @@ export const seedDatabase = async () => {
     await User.deleteMany({});
     await Report.deleteMany({});
     await StatusUpdate.deleteMany({});
+    await Notification.deleteMany({});
+    await Comment.deleteMany({});
 
     // Demo Users
     const citizenUser = await User.create({
@@ -555,10 +559,83 @@ export const seedDatabase = async () => {
           updatedBy: fieldUser._id,
           createdAt: report.resolvedAt || new Date()
         });
+
+        // Seed 5-star citizen feedback for resolved reports
+        report.feedback = {
+          rating: 5,
+          comment: 'Outstanding response time and clean patching. Great work by Ward maintenance!',
+          submittedAt: new Date(new Date(report.resolvedAt || report.createdAt).getTime() + 3600000)
+        };
+        await report.save();
+      }
+
+      // Add sample citizen upvotes
+      if (['Verified', 'In Progress', 'Resolved'].includes(report.status)) {
+        report.upvotes = [citizenUser._id, citizenUser2._id];
+        report.upvoteCount = 2;
+        await report.save();
       }
     }
 
-    console.log(`Successfully seeded ${mumbaiReports.length} civic reports across Mumbai.`);
+    // Seed Sample Comments on first 3 reports
+    const seededReports = await Report.find().limit(3);
+    if (seededReports.length > 0) {
+      await Comment.create({
+        report: seededReports[0]._id,
+        author: citizenUser._id,
+        authorName: citizenUser.name,
+        authorRole: 'citizen',
+        text: 'Noticed this hazard this morning on the way to station. Pedestrians are forced onto traffic lane.'
+      });
+
+      await Comment.create({
+        report: seededReports[0]._id,
+        author: adminUser._id,
+        authorName: adminUser.name,
+        authorRole: 'admin',
+        text: 'Complaint verified and prioritized. Work order issued to Ward Rapid Response Unit.'
+      });
+
+      await Comment.create({
+        report: seededReports[0]._id,
+        author: fieldUser._id,
+        authorName: fieldUser.name,
+        authorRole: 'field',
+        text: 'Crew en route with asphalt patching equipment. Traffic cones placed on site.'
+      });
+    }
+
+    // Seed Sample Notifications
+    await Notification.create({
+      recipient: citizenUser._id,
+      report: seededReports[0]?._id,
+      type: 'status_change',
+      title: 'Status Update: Verified',
+      message: `Your report "${seededReports[0]?.title}" was reviewed and verified by municipal triage.`,
+      read: false
+    });
+
+    await Notification.create({
+      recipient: citizenUser._id,
+      report: seededReports[0]?._id,
+      type: 'assignment',
+      title: 'Field Officer Dispatched',
+      message: `Officer Carlos Diaz has been assigned to your report "${seededReports[0]?.title}".`,
+      read: false
+    });
+
+    if (seededReports[1]) {
+      await Notification.create({
+        recipient: citizenUser._id,
+        report: seededReports[1]._id,
+        type: 'comment',
+        title: 'New Comment on Report',
+        message: `Admin Marcus Vance posted an update on "${seededReports[1].title}".`,
+        read: true
+      });
+    }
+
+    console.log(`Successfully seeded ${mumbaiReports.length} civic reports, comments, notifications, and feedback.`);
   } catch (error) {
     console.error(`Seeding Error: ${error.message}`);
   }

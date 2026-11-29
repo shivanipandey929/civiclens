@@ -102,6 +102,28 @@ const reportSchema = new mongoose.Schema(
     },
     resolvedAt: {
       type: Date
+    },
+    upvotes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      }
+    ],
+    upvoteCount: {
+      type: Number,
+      default: 0
+    },
+    feedback: {
+      rating: { type: Number, min: 1, max: 5 },
+      comment: { type: String, default: '' },
+      submittedAt: { type: Date }
+    },
+    reopenReason: {
+      type: String,
+      default: ''
+    },
+    reopenedAt: {
+      type: Date
     }
   },
   {
