@@ -1,63 +1,49 @@
 :root {
-  /* Primary & Palette Tokens */
-  --color-primary: #1D4ED8;
-  --color-primary-hover: #1E40AF;
-  --color-primary-tint: #EFF6FF;
-  --color-primary-border-tint: #BFDBFE;
+  /* Uber-style Palette Tokens */
+  --color-ink: #000000;
+  --color-ink-hover: #1F1F1F;
+  --color-text-white: #FFFFFF;
   
-  /* Navy - ONLY for footer and CTA banner */
-  --color-navy: #0F2A5C;
-  --color-navy-dark: #0A1E42;
-  
+  --color-accent: #276EF1;
+  --color-accent-hover: #1E5AC8;
+  --color-accent-subtle: #E8F0FE;
+
   /* Surfaces & Neutral Tokens */
-  --color-bg: #F8FAFC;
-  --color-card: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-text: #0F172A;
-  --color-muted: #64748B;
-  --color-subtle: #94A3B8;
+  --color-bg: #F6F6F6;
+  --color-surface: #FFFFFF;
+  --color-fill-subtle: #F3F3F3;
+  --color-border: #E2E2E2;
+  --color-text: #000000;
+  --color-muted: #545454;
 
   /* Status Badges */
-  --status-submitted-text: #64748B;
-  --status-submitted-bg: #F1F5F9;
-  
-  --status-verified-text: #2563EB;
-  --status-verified-bg: #DBEAFE;
-  
-  --status-in-progress-text: #D97706;
-  --status-in-progress-bg: #FEF3C7;
-  
-  --status-resolved-text: #16A34A;
-  --status-resolved-bg: #DCFCE7;
+  --status-submitted-text: #545454;
+  --status-submitted-bg: #EEEEEE;
 
-  /* Severity Badges */
-  --severity-low-text: #64748B;
-  --severity-low-bg: #F1F5F9;
-  
-  --severity-medium-text: #D97706;
-  --severity-medium-bg: #FEF3C7;
-  
-  --severity-high-text: #EA580C;
-  --severity-high-bg: #FFEDD5;
-  
-  --severity-critical-text: #DC2626;
-  --severity-critical-bg: #FEE2E2;
+  --status-verified-text: #276EF1;
+  --status-verified-bg: #E8F0FE;
 
-  /* Typography Sizes */
-  --font-size-12: 12px;
-  --font-size-14: 14px;
-  --font-size-16: 16px;
-  --font-size-20: 20px;
-  --font-size-28: 28px;
-  --font-size-40: 40px;
+  --status-in-progress-text: #B76E00;
+  --status-in-progress-bg: #FFF3D6;
+
+  --status-resolved-text: #05944F;
+  --status-resolved-bg: #DFF5E8;
+
+  --status-critical-text: #E11900;
+  --status-critical-bg: #FDECEA;
+
+  /* Typography */
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --heading-letter-spacing: -0.02em;
 
   /* Radii */
-  --radius-input: 12px;
-  --radius-button: 12px;
-  --radius-card: 16px;
-  
-  /* Shadows */
-  --shadow-subtle: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
-  --shadow-card: 0 4px 16px 0 rgba(15, 23, 42, 0.06);
-  --shadow-elevated: 0 10px 25px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --radius-button: 8px;
+  --radius-input: 8px;
+  --radius-card: 12px;
+  --radius-modal: 16px;
+
+  /* Component Heights */
+  --height-button: 48px;
+  --height-button-sm: 40px;
+  --height-input: 48px;
 }

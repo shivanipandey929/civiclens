@@ -49,6 +49,11 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (userData) => {
     const res = await api.post('/api/auth/register', userData);
+    if (res.data.success && res.data.token) {
+      localStorage.setItem('civiclens_token', res.data.token);
+      setToken(res.data.token);
+      setUser(res.data.user);
+    }
     return res.data;
   };
 

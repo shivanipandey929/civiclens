@@ -15,19 +15,19 @@ export const Chip = ({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-[12px] border transition-all cursor-pointer select-none ${
+      className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-[8px] border transition-all cursor-pointer select-none ${
         selected
-          ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] shadow-xs ring-1 ring-[#BFDBFE]'
-          : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]'
+          ? 'bg-[#E8F0FE] text-[#276EF1] border-[#276EF1]'
+          : 'bg-[#F3F3F3] text-[#545454] border-transparent hover:text-[#000000]'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       {...props}
     >
-      {Icon && <Icon className={`w-3.5 h-3.5 ${selected ? 'text-[#1D4ED8]' : 'text-[#64748B]'}`} />}
+      {Icon && <Icon className={`w-3.5 h-3.5 ${selected ? 'text-[#276EF1]' : 'text-[#545454]'}`} />}
       <span>{label}</span>
       {count !== undefined && (
         <span
           className={`ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full ${
-            selected ? 'bg-[#1D4ED8] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+            selected ? 'bg-[#276EF1] text-white' : 'bg-[#E2E2E2] text-[#545454]'
           }`}
         >
           {count}
@@ -39,32 +39,35 @@ export const Chip = ({
 
 export const Badge = ({
   children,
-  variant = 'default', // 'submitted' | 'verified' | 'inProgress' | 'resolved' | 'low' | 'medium' | 'high' | 'critical' | 'default'
+  variant = 'default', // 'submitted' | 'verified' | 'inProgress' | 'resolved' | 'critical' | 'low' | 'medium' | 'high' | 'default'
   size = 'md',        // 'sm' | 'md'
   dot = true,
   className = '',
 }) => {
+  // Uber-style Status Badges:
+  // Submitted grey #545454 on #EEEEEE
+  // Verified blue #276EF1 on #E8F0FE
+  // In Progress amber #B76E00 on #FFF3D6
+  // Resolved green #05944F on #DFF5E8
+  // Critical / error red #E11900 on #FDECEA
   const variantStyles = {
-    // Status Badges (as specified: Submitted #64748B on #F1F5F9, Verified #2563EB on #DBEAFE, In Progress #D97706 on #FEF3C7, Resolved #16A34A on #DCFCE7)
-    submitted: { bg: 'bg-[#F1F5F9]', text: 'text-[#64748B]', dot: 'bg-[#64748B]' },
-    verified: { bg: 'bg-[#DBEAFE]', text: 'text-[#2563EB]', dot: 'bg-[#2563EB]' },
-    inProgress: { bg: 'bg-[#FEF3C7]', text: 'text-[#D97706]', dot: 'bg-[#D97706]' },
-    resolved: { bg: 'bg-[#DCFCE7]', text: 'text-[#16A34A]', dot: 'bg-[#16A34A]' },
+    submitted: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
+    verified: { bg: 'bg-[#E8F0FE]', text: 'text-[#276EF1]', dot: 'bg-[#276EF1]' },
+    inprogress: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
+    in_progress: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
+    resolved: { bg: 'bg-[#DFF5E8]', text: 'text-[#05944F]', dot: 'bg-[#05944F]' },
+    closed: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
 
-    // Severity Badges (Low grey, Medium amber, High orange, Critical red)
-    low: { bg: 'bg-[#F1F5F9]', text: 'text-[#64748B]', dot: 'bg-[#64748B]' },
-    medium: { bg: 'bg-[#FEF3C7]', text: 'text-[#D97706]', dot: 'bg-[#D97706]' },
-    high: { bg: 'bg-[#FFEDD5]', text: 'text-[#EA580C]', dot: 'bg-[#EA580C]' },
-    critical: { bg: 'bg-[#FEE2E2]', text: 'text-[#DC2626]', dot: 'bg-[#DC2626]' },
+    // Severity
+    low: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
+    medium: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
+    high: { bg: 'bg-[#FDECEA]', text: 'text-[#E11900]', dot: 'bg-[#E11900]' },
+    critical: { bg: 'bg-[#FDECEA]', text: 'text-[#E11900]', dot: 'bg-[#E11900]' },
 
-    default: { bg: 'bg-[#F1F5F9]', text: 'text-[#0F172A]', dot: 'bg-[#64748B]' },
+    default: { bg: 'bg-[#EEEEEE]', text: 'text-[#000000]', dot: 'bg-[#545454]' },
   };
 
-  // Normalise status names (e.g. 'In Progress' -> 'inProgress')
-  const key = variant?.toLowerCase?.().includes('progress')
-    ? 'inProgress'
-    : variant?.toLowerCase?.() || 'default';
-  
+  const key = variant?.toString()?.toLowerCase?.().replace(/[\s-]/g, '') || 'default';
   const current = variantStyles[key] || variantStyles.default;
 
   const sizeStyles = {
@@ -93,8 +96,8 @@ export const Card = ({
   return (
     <div
       onClick={onClick}
-      className={`bg-white border border-[#E2E8F0] rounded-[16px] shadow-sm ${padding} ${
-        hover ? 'transition-all duration-200 hover:shadow-md hover:border-[#CBD5E1] cursor-pointer' : ''
+      className={`bg-white border border-[#E2E2E2] rounded-[12px] shadow-none ${padding} ${
+        hover ? 'transition-all duration-150 hover:border-[#000000] cursor-pointer' : ''
       } ${className}`}
       {...props}
     >

@@ -11,9 +11,9 @@ export const EmptyState = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 text-center bg-white border border-[#E2E8F0] rounded-[16px] ${className}`}
+      className={`flex flex-col items-center justify-center p-8 text-center bg-white border border-[#E2E2E2] rounded-[12px] ${className}`}
     >
-      <div className="w-12 h-12 mb-3.5 flex items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
+      <div className="w-12 h-12 mb-3.5 flex items-center justify-center rounded-full bg-[#F3F3F3] text-[#000000]">
         {Icon ? (
           <Icon className="w-6 h-6" />
         ) : (
@@ -22,8 +22,8 @@ export const EmptyState = ({
           </svg>
         )}
       </div>
-      <h4 className="text-base font-bold text-[#0F172A] mb-1">{title}</h4>
-      {description && <p className="text-sm text-[#64748B] max-w-sm mb-5">{description}</p>}
+      <h4 className="text-base font-bold text-[#000000] mb-1">{title}</h4>
+      {description && <p className="text-sm text-[#545454] max-w-sm mb-5">{description}</p>}
       {actionLabel && onAction && (
         <Button variant="primary" size="md" onClick={onAction}>
           {actionLabel}
@@ -38,14 +38,14 @@ export const Skeleton = ({
   variant = 'text', // 'text' | 'card' | 'circle'
 }) => {
   const variantStyles = {
-    text: 'h-4 w-full rounded-[6px]',
-    card: 'h-32 w-full rounded-[16px]',
+    text: 'h-4 w-full rounded-[4px]',
+    card: 'h-32 w-full rounded-[12px]',
     circle: 'w-10 h-10 rounded-full',
   };
 
   return (
     <div
-      className={`animate-pulse bg-[#E2E8F0] ${variantStyles[variant] || ''} ${className}`}
+      className={`animate-pulse bg-[#E2E2E2] ${variantStyles[variant] || ''} ${className}`}
     />
   );
 };
@@ -76,11 +76,11 @@ export const Avatar = ({
         <img
           src={src}
           alt={name}
-          className={`${sizeMap[size] || sizeMap.md} rounded-full object-cover border border-[#E2E8F0]`}
+          className={`${sizeMap[size] || sizeMap.md} rounded-full object-cover border border-[#E2E2E2]`}
         />
       ) : (
         <div
-          className={`${sizeMap[size] || sizeMap.md} rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] font-bold flex items-center justify-center select-none`}
+          className={`${sizeMap[size] || sizeMap.md} rounded-full bg-[#F3F3F3] text-[#000000] border border-[#E2E2E2] font-bold flex items-center justify-center select-none`}
         >
           {initials}
         </div>
@@ -88,7 +88,7 @@ export const Avatar = ({
       {role && (
         <span
           title={role}
-          className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#16A34A] border-2 border-white rounded-full"
+          className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#05944F] border-2 border-white rounded-full"
         />
       )}
     </div>
@@ -113,10 +113,10 @@ export const Stepper = ({ steps = [], currentStep = 1, onStepClick }) => {
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                     isDone
-                      ? 'bg-[#1D4ED8] text-white shadow-xs'
+                      ? 'bg-[#000000] text-white'
                       : isCurrent
-                      ? 'bg-[#EFF6FF] text-[#1D4ED8] border-2 border-[#1D4ED8] ring-4 ring-[#EFF6FF]'
-                      : 'bg-[#F1F5F9] text-[#64748B] border border-[#E2E8F0]'
+                      ? 'bg-[#000000] text-white ring-4 ring-[#E2E2E2]'
+                      : 'bg-[#F3F3F3] text-[#545454] border border-[#E2E2E2]'
                   }`}
                 >
                   {isDone ? (
@@ -130,13 +130,13 @@ export const Stepper = ({ steps = [], currentStep = 1, onStepClick }) => {
                 <div className="hidden sm:block text-left">
                   <p
                     className={`text-xs font-semibold ${
-                      isCurrent ? 'text-[#1D4ED8]' : isDone ? 'text-[#0F172A]' : 'text-[#64748B]'
+                      isCurrent ? 'text-[#000000]' : isDone ? 'text-[#000000]' : 'text-[#545454]'
                     }`}
                   >
                     {step.title}
                   </p>
                   {step.subtitle && (
-                    <p className="text-[11px] text-[#64748B]">{step.subtitle}</p>
+                    <p className="text-[11px] text-[#545454]">{step.subtitle}</p>
                   )}
                 </div>
               </div>
@@ -144,7 +144,7 @@ export const Stepper = ({ steps = [], currentStep = 1, onStepClick }) => {
               {idx < steps.length - 1 && (
                 <div
                   className={`flex-1 mx-3 h-0.5 transition-colors ${
-                    stepNum < currentStep ? 'bg-[#1D4ED8]' : 'bg-[#E2E8F0]'
+                    stepNum < currentStep ? 'bg-[#000000]' : 'bg-[#E2E2E2]'
                   }`}
                 />
               )}

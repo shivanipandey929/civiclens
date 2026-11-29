@@ -7,45 +7,45 @@ export default {
   theme: {
     extend: {
       colors: {
-        // CivicLens Single Source of Truth
-        primary: {
-          DEFAULT: '#1D4ED8',
-          hover: '#1E40AF',
-          tint: '#EFF6FF',
-          'border-tint': '#BFDBFE',
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          200: '#BFDBFE',
-          600: '#2563EB',
-          700: '#1D4ED8',
-          800: '#1E40AF',
-          900: '#1E3A8A',
+        // Uber-style Single Source of Truth
+        ink: {
+          DEFAULT: '#000000',
+          hover: '#1F1F1F',
+          muted: '#545454',
         },
-        navy: {
-          DEFAULT: '#0F2A5C', // ONLY for footer & CTA banner
-          dark: '#0A1E42',
+        accent: {
+          DEFAULT: '#276EF1',
+          hover: '#1E5AC8',
+          subtle: '#E8F0FE',
+        },
+        primary: {
+          DEFAULT: '#000000',
+          hover: '#1F1F1F',
+          tint: '#F3F3F3',
+          'border-tint': '#E2E2E2',
+        },
+        bg: {
+          DEFAULT: '#F6F6F6',
+          page: '#F6F6F6',
         },
         surface: {
-          DEFAULT: '#F8FAFC',
+          DEFAULT: '#FFFFFF',
           card: '#FFFFFF',
-          border: '#E2E8F0',
-        },
-        ink: {
-          DEFAULT: '#0F172A',
-          muted: '#64748B',
-          subtle: '#94A3B8',
+          subtle: '#F3F3F3',
+          border: '#E2E2E2',
         },
         status: {
-          submitted: { text: '#64748B', bg: '#F1F5F9' },
-          verified: { text: '#2563EB', bg: '#DBEAFE' },
-          inProgress: { text: '#D97706', bg: '#FEF3C7' },
-          resolved: { text: '#16A34A', bg: '#DCFCE7' },
+          submitted: { text: '#545454', bg: '#EEEEEE' },
+          verified: { text: '#276EF1', bg: '#E8F0FE' },
+          inProgress: { text: '#B76E00', bg: '#FFF3D6' },
+          resolved: { text: '#05944F', bg: '#DFF5E8' },
+          critical: { text: '#E11900', bg: '#FDECEA' },
         },
         severity: {
-          low: { text: '#64748B', bg: '#F1F5F9' },
-          medium: { text: '#D97706', bg: '#FEF3C7' },
-          high: { text: '#EA580C', bg: '#FFEDD5' },
-          critical: { text: '#DC2626', bg: '#FEE2E2' },
+          low: { text: '#545454', bg: '#EEEEEE' },
+          medium: { text: '#B76E00', bg: '#FFF3D6' },
+          high: { text: '#E11900', bg: '#FDECEA' },
+          critical: { text: '#E11900', bg: '#FDECEA' },
         }
       },
       fontFamily: {
@@ -60,16 +60,16 @@ export default {
         '4xl': ['40px', { lineHeight: '48px' }],
       },
       borderRadius: {
-        'input': '12px',
-        'button': '12px',
-        'card': '16px',
-        'xl': '12px',
-        '2xl': '16px',
+        'button': '8px',
+        'input': '8px',
+        'card': '12px',
+        'modal': '16px',
+        'xl': '8px',
+        '2xl': '12px',
+        '3xl': '16px',
       },
-      boxShadow: {
-        'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
-        'card': '0 4px 16px 0 rgba(15, 23, 42, 0.06)',
-        'elevated': '0 10px 25px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04)',
+      letterSpacing: {
+        heading: '-0.02em',
       }
     },
   },

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAlert } from '../context/AlertContext';
-import { CheckCircle2, AlertCircle, Mail, RefreshCw, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui';
 
 const VerifyEmailPage = () => {
@@ -87,117 +87,115 @@ const VerifyEmailPage = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#EFF6FF] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-[440px] bg-white rounded-[16px] border border-[#E2E8F0] shadow-sm p-6 sm:p-8 space-y-6">
-        <div>
-          <h1 className="text-xl font-bold text-[#0F172A] tracking-tight">
-            Verify Your Email Address
-          </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            Activate your citizen account to start reporting and tracking civic defects.
-          </p>
+    <div className="w-full bg-white rounded-[12px] border border-[#E2E2E2] p-6 sm:p-8 space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-[#000000] tracking-tight">
+          Verify Your Email Address
+        </h1>
+        <p className="text-xs text-[#545454] mt-1">
+          Activate your account to report and track municipal defects.
+        </p>
+      </div>
+
+      {errorMessage && (
+        <div className="p-3.5 rounded-[8px] bg-[#FDECEA] text-[#E11900] text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="flex-1 leading-snug">{errorMessage}</div>
         </div>
+      )}
 
-        {errorMessage && (
-          <div className="p-3.5 rounded-[12px] bg-[#FEE2E2] border border-[#FECACA] text-[#DC2626] text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="flex-1 leading-snug">{errorMessage}</div>
+      {verifiedSuccess ? (
+        <div className="text-center py-4 space-y-4">
+          <div className="w-12 h-12 bg-[#DFF5E8] text-[#05944F] rounded-full flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-7 h-7" />
           </div>
-        )}
-
-        {verifiedSuccess ? (
-          <div className="text-center py-4 space-y-4">
-            <div className="w-12 h-12 bg-[#DCFCE7] text-[#16A34A] rounded-full flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-7 h-7" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[#0F172A]">Account Verified!</h2>
-              <p className="text-xs text-[#64748B] mt-1">
-                Your email has been confirmed. You are now logged in and can access all CivicLens services.
-              </p>
-            </div>
-            <Link to="/dashboard" className="block w-full">
-              <Button variant="primary" size="md" className="w-full">
-                Go to Citizen Dashboard
-              </Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {devToken && (
-              <div className="p-3.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[12px] text-xs">
-                <span className="font-bold text-[#1D4ED8] block mb-1">
-                  💡 Hackathon Demo Fast-Track Token:
-                </span>
-                <span className="font-mono text-[11px] text-[#0F172A] bg-white px-2 py-1 rounded border border-[#BFDBFE] block truncate">
-                  {devToken}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setToken(devToken)}
-                  className="mt-1.5 text-[11px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
-                >
-                  Click to paste token above
-                </button>
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleTokenVerification(token);
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5 uppercase tracking-wider">
-                  Verification Token
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="Paste 64-character verification code"
-                  className="w-full h-11 px-4 rounded-[12px] border border-[#E2E8F0] text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#EFF6FF] transition-all font-mono"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                loading={verifying}
-                className="w-full h-11"
-              >
-                Confirm Verification
-              </Button>
-            </form>
-
-            {email && (
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
-                <span>Didn't get an email?</span>
-                <button
-                  type="button"
-                  disabled={resending}
-                  onClick={handleResend}
-                  className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline disabled:opacity-50 cursor-pointer"
-                >
-                  <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
-                  <span>Resend Link</span>
-                </button>
-              </div>
-            )}
-
-            <p className="text-center text-xs text-[#64748B] pt-2 border-t border-[#E2E8F0]">
-              Already verified?{' '}
-              <Link to="/login" className="font-semibold text-[#1D4ED8] hover:underline">
-                Sign In
-              </Link>
+          <div>
+            <h2 className="text-base font-bold text-[#000000]">Account Verified!</h2>
+            <p className="text-xs text-[#545454] mt-1">
+              Your email has been confirmed. You are now logged in and can access all CivicLens services.
             </p>
           </div>
-        )}
-      </div>
+          <Link to="/app/dashboard" className="block w-full">
+            <Button variant="primary" size="md" className="w-full h-[48px]">
+              Go to Dashboard
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {devToken && (
+            <div className="p-3.5 bg-[#F3F3F3] border border-[#E2E2E2] rounded-[8px] text-xs">
+              <span className="font-bold text-[#000000] block mb-1">
+                💡 Demo Fast-Track Token:
+              </span>
+              <span className="font-mono text-[11px] text-[#000000] bg-white px-2 py-1 rounded border border-[#E2E2E2] block truncate">
+                {devToken}
+              </span>
+              <button
+                type="button"
+                onClick={() => setToken(devToken)}
+                className="mt-1.5 text-[11px] font-semibold text-[#276EF1] hover:underline cursor-pointer"
+              >
+                Click to paste token above
+              </button>
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleTokenVerification(token);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-semibold text-[#000000] mb-1.5 uppercase tracking-wider">
+                Verification Token
+              </label>
+              <input
+                type="text"
+                required
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder="Paste verification code"
+                className="w-full h-[48px] px-4 rounded-[8px] bg-[#F3F3F3] text-sm text-[#000000] placeholder:text-[#888888] outline-none focus:outline-2 focus:outline-[#000000] focus:outline-offset-0 transition-all font-mono"
+              />
+            </div>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={verifying}
+              className="w-full h-[48px]"
+            >
+              Confirm Verification
+            </Button>
+          </form>
+
+          {email && (
+            <div className="pt-3 border-t border-[#E2E2E2] flex items-center justify-between text-xs text-[#545454]">
+              <span>Didn't get an email?</span>
+              <button
+                type="button"
+                disabled={resending}
+                onClick={handleResend}
+                className="inline-flex items-center gap-1 font-semibold text-[#276EF1] hover:underline disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
+                <span>Resend Link</span>
+              </button>
+            </div>
+          )}
+
+          <p className="text-center text-xs text-[#545454] pt-2 border-t border-[#E2E2E2]">
+            Already verified?{' '}
+            <Link to="/login" className="font-semibold text-[#276EF1] hover:underline">
+              Sign In
+            </Link>
+          </p>
+        </div>
+      )}
     </div>
   );
 };

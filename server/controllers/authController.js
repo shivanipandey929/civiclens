@@ -48,6 +48,12 @@ export const register = async (req, res, next) => {
 
     const userRole = ['citizen', 'admin', 'field'].includes(role) ? role : 'citizen';
 
+    const isSmtpConfigured = Boolean(
+      process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+    );
+    // If SMTP is not configured, mark new accounts as verified automatically. Never block sign-in on email verification in dev/demo mode.
+    const autoVerify = !isSmtpConfigured || process.env.NODE_ENV !== 'production';
+
     // Create user
     const user = new User({
       name: name.trim(),
@@ -55,30 +61,37 @@ export const register = async (req, res, next) => {
       phone: phone ? phone.trim() : '',
       password,
       role: userRole,
-      isVerified: false // Must be verified via email
+      isVerified: autoVerify
     });
 
-    // Generate secure email verification token
-    const verificationRawToken = user.createEmailVerificationToken();
-    await user.save();
+    let verificationRawToken = null;
+    let emailResult = { delivered: false };
 
-    // Trigger SMTP verification email
-    const emailResult = await sendVerificationEmail({
-      to: user.email,
-      name: user.name,
-      token: verificationRawToken
-    });
+    if (!autoVerify) {
+      verificationRawToken = user.createEmailVerificationToken();
+      await user.save();
+      emailResult = await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        token: verificationRawToken
+      });
+    } else {
+      await user.save();
+    }
+
+    const token = generateToken(user._id);
 
     res.status(201).json({
       success: true,
-      message: emailResult.delivered
-        ? 'Account registered successfully. Please check your inbox and verify your email to activate your account.'
-        : `Account created. Verification email notice: ${emailResult.error}`,
+      message: autoVerify
+        ? 'Account registered successfully.'
+        : (emailResult.delivered
+          ? 'Account registered successfully. Please check your inbox and verify your email to activate your account.'
+          : `Account created. Verification email notice: ${emailResult.error}`),
+      token,
       emailDelivered: emailResult.delivered,
-      requiresVerification: true,
-      // In development mode, provide token for testing if SMTP is not configured
-      devVerificationToken:
-        process.env.NODE_ENV !== 'production' ? verificationRawToken : undefined,
+      requiresVerification: !autoVerify,
+      devVerificationToken: verificationRawToken || undefined,
       user: user.toSafeObject()
     });
   } catch (error) {
@@ -229,13 +242,21 @@ export const login = async (req, res, next) => {
     }
 
     // Enforce email verification (exclude pre-seeded admin/field demo accounts if flagged verified)
+    const isSmtpConfigured = Boolean(
+      process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+    );
     if (!user.isVerified) {
-      return res.status(403).json({
-        success: false,
-        requiresVerification: true,
-        message: 'Please verify your email address before accessing CivicLens. Check your inbox or click resend.',
-        email: user.email
-      });
+      if (!isSmtpConfigured || process.env.NODE_ENV !== 'production') {
+        user.isVerified = true;
+        await user.save();
+      } else {
+        return res.status(403).json({
+          success: false,
+          requiresVerification: true,
+          message: 'Please verify your email address before accessing CivicLens. Check your inbox or click resend.',
+          email: user.email
+        });
+      }
     }
 
     const token = generateToken(user._id);

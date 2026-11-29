@@ -1,14 +1,15 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AlertProvider } from './context/AlertContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 // Unified Layouts
 import PublicLayout from './layouts/PublicLayout';
+import AuthLayout from './layouts/AuthLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 
-// Public & Auth Pages
+// Public Pages
 import LandingPage from './pages/LandingPage';
 import ExploreMapPage from './pages/ExploreMapPage';
 import HowItWorksPage from './pages/HowItWorksPage';
@@ -57,21 +58,13 @@ const PublicReportDetailRoute = () => {
   return <ReportDetailPage isDashboard={false} />;
 };
 
-// Route wrapper: Redirect logged-in users from auth pages to /app/dashboard
-const GuestOnlyRoute = () => {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) return null;
-  if (isAuthenticated) return <Navigate to="/app/dashboard" replace />;
-  return <Outlet />;
-};
-
 function App() {
   return (
     <AlertProvider>
       <AuthProvider>
         <Router>
           <Routes>
-            {/* 1. Public Routes (PublicLayout with sticky navbar & footer) */}
+            {/* 1. Public Routes (PublicLayout with sticky navbar & slim footer) */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/explore" element={<PublicExploreRoute />} />
@@ -79,18 +72,18 @@ function App() {
               <Route path="/how-it-works" element={<HowItWorksPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
-
-              {/* Guest-only Auth Flows (Logged-in users redirected to /app/dashboard) */}
-              <Route element={<GuestOnlyRoute />}>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/verify-email" element={<VerifyEmailPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-              </Route>
             </Route>
 
-            {/* 2. Authenticated Routes (DashboardLayout with light sidebar & top bar) */}
+            {/* 2. Auth Routes (AuthLayout: NO navbar, NO footer, single centered card max-440px) */}
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+            </Route>
+
+            {/* 3. Authenticated Routes (DashboardLayout with light sidebar & top bar) */}
             <Route path="/app" element={<ProtectedRoute />}>
               <Route element={<DashboardLayout />}>
                 <Route path="dashboard" element={<RoleDashboardDispatcher />} />
@@ -103,7 +96,7 @@ function App() {
               </Route>
             </Route>
 
-            {/* 3. Legacy Route Redirects (All point to /app/*) */}
+            {/* 4. Legacy Route Redirects (All point to /app/*) */}
             <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
             <Route path="/citizen" element={<Navigate to="/app/dashboard" replace />} />
             <Route path="/admin" element={<Navigate to="/app/dashboard" replace />} />
@@ -113,7 +106,7 @@ function App() {
             <Route path="/my-reports" element={<Navigate to="/app/my-reports" replace />} />
             <Route path="/profile" element={<Navigate to="/app/profile" replace />} />
 
-            {/* 4. 404 Fallback */}
+            {/* 5. 404 Fallback */}
             <Route element={<PublicLayout />}>
               <Route path="*" element={<NotFoundPage />} />
             </Route>

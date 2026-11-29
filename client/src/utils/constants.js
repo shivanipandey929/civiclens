@@ -10,10 +10,10 @@ export const CATEGORIES = [
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical'];
 
 export const SEVERITY_STYLES = {
-  Low: 'bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]',
-  Medium: 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]',
-  High: 'bg-[#FFEDD5] text-[#EA580C] border-[#FED7AA]',
-  Critical: 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]'
+  Low: 'bg-[#EEEEEE] text-[#545454] border-transparent',
+  Medium: 'bg-[#FFF3D6] text-[#B76E00] border-transparent',
+  High: 'bg-[#FDECEA] text-[#E11900] border-transparent',
+  Critical: 'bg-[#FDECEA] text-[#E11900] border-transparent'
 };
 
 export const STATUSES = [
@@ -104,30 +104,30 @@ export const CATEGORY_COLORS = {
   }
 };
 
-// Status styles ONLY for small badges
+// Status styles ONLY for small badges (Uber style)
 export const STATUS_STYLES = {
   Submitted: {
-    badge: 'bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]',
-    dot: 'bg-[#64748B]'
+    badge: 'bg-[#EEEEEE] text-[#545454] border-transparent',
+    dot: 'bg-[#545454]'
   },
   'Under Review': {
-    badge: 'bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0]',
-    dot: 'bg-[#64748B]'
+    badge: 'bg-[#EEEEEE] text-[#545454] border-transparent',
+    dot: 'bg-[#545454]'
   },
   Verified: {
-    badge: 'bg-[#DBEAFE] text-[#2563EB] border-[#BFDBFE]',
-    dot: 'bg-[#2563EB]'
+    badge: 'bg-[#E8F0FE] text-[#276EF1] border-transparent',
+    dot: 'bg-[#276EF1]'
   },
   'In Progress': {
-    badge: 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]',
-    dot: 'bg-[#D97706]'
+    badge: 'bg-[#FFF3D6] text-[#B76E00] border-transparent',
+    dot: 'bg-[#B76E00]'
   },
   Resolved: {
-    badge: 'bg-[#DCFCE7] text-[#16A34A] border-[#BBF7D0]',
-    dot: 'bg-[#16A34A]'
+    badge: 'bg-[#DFF5E8] text-[#05944F] border-transparent',
+    dot: 'bg-[#05944F]'
   },
   Rejected: {
-    badge: 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]',
-    dot: 'bg-[#DC2626]'
+    badge: 'bg-[#FDECEA] text-[#E11900] border-transparent',
+    dot: 'bg-[#E11900]'
   }
 };

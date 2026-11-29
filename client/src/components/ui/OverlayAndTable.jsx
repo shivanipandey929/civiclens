@@ -30,25 +30,25 @@ export const Modal = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-[16px] border border-[#E2E8F0] shadow-xl overflow-hidden z-10 animate-in zoom-in-95 duration-150`}
+        className={`relative w-full ${maxWidth} bg-white rounded-[16px] border border-[#E2E2E2] shadow-xl overflow-hidden z-10 animate-in zoom-in-95 duration-150`}
       >
         {/* Header */}
         {(title || subtitle) && (
-          <div className="flex items-center justify-between p-6 pb-4 border-b border-[#E2E8F0]">
+          <div className="flex items-center justify-between p-6 pb-4 border-b border-[#E2E2E2]">
             <div>
-              {title && <h3 className="text-base font-bold text-[#0F172A]">{title}</h3>}
-              {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
+              {title && <h3 className="text-base font-bold text-[#000000]">{title}</h3>}
+              {subtitle && <p className="text-xs text-[#545454] mt-0.5">{subtitle}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="text-[#64748B] hover:text-[#0F172A] p-1.5 rounded-lg hover:bg-[#F1F5F9] transition-colors"
+              className="text-[#545454] hover:text-[#000000] p-1.5 rounded-[8px] hover:bg-[#F3F3F3] transition-colors"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -62,7 +62,7 @@ export const Modal = ({
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-4 px-6 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+          <div className="flex items-center justify-end gap-3 p-4 px-6 border-t border-[#E2E2E2] bg-[#F6F6F6]">
             {footer}
           </div>
         )}
@@ -91,24 +91,24 @@ export const Drawer = ({
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={onClose}
       />
 
       {/* Drawer Panel */}
       <div
-        className={`relative w-full ${width} bg-white h-full border-l border-[#E2E8F0] shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200`}
+        className={`relative w-full ${width} bg-white h-full border-l border-[#E2E2E2] shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-[#E2E8F0]">
+        <div className="flex items-center justify-between p-5 border-b border-[#E2E2E2]">
           <div>
-            {title && <h3 className="text-base font-bold text-[#0F172A]">{title}</h3>}
-            {subtitle && <p className="text-xs text-[#64748B] mt-0.5">{subtitle}</p>}
+            {title && <h3 className="text-base font-bold text-[#000000]">{title}</h3>}
+            {subtitle && <p className="text-xs text-[#545454] mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#64748B] hover:text-[#0F172A] p-1.5 rounded-lg hover:bg-[#F1F5F9]"
+            className="text-[#545454] hover:text-[#000000] p-1.5 rounded-[8px] hover:bg-[#F3F3F3]"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -121,7 +121,7 @@ export const Drawer = ({
 
         {/* Footer */}
         {footer && (
-          <div className="p-4 px-5 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-end gap-3">
+          <div className="p-4 px-5 border-t border-[#E2E2E2] bg-[#F6F6F6] flex items-center justify-end gap-3">
             {footer}
           </div>
         )}
@@ -132,10 +132,10 @@ export const Drawer = ({
 
 export const Table = ({ headers = [], children, className = '' }) => {
   return (
-    <div className={`w-full overflow-x-auto rounded-[16px] border border-[#E2E8F0] bg-white ${className}`}>
-      <table className="w-full text-left text-sm text-[#0F172A] border-collapse">
+    <div className={`w-full overflow-x-auto rounded-[12px] border border-[#E2E2E2] bg-white ${className}`}>
+      <table className="w-full text-left text-sm text-[#000000] border-collapse">
         {headers.length > 0 && (
-          <thead className="bg-[#F8FAFC] text-xs font-semibold text-[#64748B] border-b border-[#E2E8F0] uppercase tracking-wider">
+          <thead className="bg-[#F3F3F3] text-xs font-semibold text-[#545454] border-b border-[#E2E2E2] uppercase tracking-wider">
             <tr>
               {headers.map((h, idx) => (
                 <th key={idx} className="px-5 py-3.5">
@@ -145,7 +145,7 @@ export const Table = ({ headers = [], children, className = '' }) => {
             </tr>
           </thead>
         )}
-        <tbody className="divide-y divide-[#E2E8F0]">{children}</tbody>
+        <tbody className="divide-y divide-[#E2E2E2]">{children}</tbody>
       </table>
     </div>
   );
@@ -153,7 +153,7 @@ export const Table = ({ headers = [], children, className = '' }) => {
 
 export const Tabs = ({ tabs = [], activeTab, onChange, className = '' }) => {
   return (
-    <div className={`flex border-b border-[#E2E8F0] gap-1 ${className}`}>
+    <div className={`flex border-b border-[#E2E2E2] gap-1 ${className}`}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -163,8 +163,8 @@ export const Tabs = ({ tabs = [], activeTab, onChange, className = '' }) => {
             onClick={() => onChange(tab.id)}
             className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 -mb-[2px] transition-colors cursor-pointer ${
               isActive
-                ? 'border-[#1D4ED8] text-[#1D4ED8]'
-                : 'border-transparent text-[#64748B] hover:text-[#0F172A] hover:border-[#CBD5E1]'
+                ? 'border-[#000000] text-[#000000]'
+                : 'border-transparent text-[#545454] hover:text-[#000000] hover:border-[#E2E2E2]'
             }`}
           >
             {tab.icon && <tab.icon className="w-4 h-4" />}
@@ -172,7 +172,7 @@ export const Tabs = ({ tabs = [], activeTab, onChange, className = '' }) => {
             {tab.count !== undefined && (
               <span
                 className={`ml-1 text-xs px-2 py-0.5 rounded-full ${
-                  isActive ? 'bg-[#EFF6FF] text-[#1D4ED8]' : 'bg-[#F1F5F9] text-[#64748B]'
+                  isActive ? 'bg-[#F3F3F3] text-[#000000]' : 'bg-[#EEEEEE] text-[#545454]'
                 }`}
               >
                 {tab.count}
