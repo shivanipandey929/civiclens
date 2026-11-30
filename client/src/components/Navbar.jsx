@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Plus, LayoutDashboard, Menu, X } from 'lucide-react';
+import { Plus, LayoutDashboard, Menu, X, MapPin } from 'lucide-react';
 
 const Navbar = () => {
   const { isAuthenticated, logout } = useAuth();
