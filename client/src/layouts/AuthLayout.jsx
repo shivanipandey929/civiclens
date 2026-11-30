@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet, Link, Navigate } from 'react-router-dom';
+import { Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MapPin } from 'lucide-react';
 import AuthBackground from '../components/AuthBackground';
@@ -16,20 +16,14 @@ const AuthLayout = () => {
       {/* Decorative Animated Background Layer */}
       <AuthBackground />
 
-      {/* Top Header Bar */}
-      <header className="relative z-10 w-full px-6 py-5 flex items-center justify-between max-w-7xl mx-auto">
-        <Link to="/" className="flex items-center gap-2 group">
+      {/* Top Header Bar: Plain unclickable logo, NO 'Back to home' link */}
+      <header className="relative z-10 w-full px-6 py-5 flex items-center justify-start max-w-7xl mx-auto">
+        <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-[#000000] rounded-[8px] flex items-center justify-center text-white shrink-0">
             <MapPin className="w-4 h-4 text-white" />
           </div>
           <span className="font-bold text-base tracking-tight text-[#000000]">CivicLens</span>
-        </Link>
-        <Link
-          to="/"
-          className="text-xs font-semibold text-[#545454] hover:text-[#000000] transition-colors"
-        >
-          Back to home
-        </Link>
+        </div>
       </header>
 
       {/* Main Centered Auth Form Area */}

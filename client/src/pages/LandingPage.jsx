@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import MapView from '../components/MapView';
+import PriorityBadge from '../components/PriorityBadge';
+import StatusBadge from '../components/StatusBadge';
 import {
   MapPin,
   ArrowRight,
@@ -13,8 +15,66 @@ import {
   Sparkles,
   BarChart2,
   Check,
-  FileText
+  FileText,
+  AlertTriangle,
+  Search,
+  Eye,
+  Sliders,
+  RefreshCw,
+  Plus
 } from 'lucide-react';
+import { Button, Card, Badge } from '../components/ui';
+
+const CITY_CENTER = [19.0760, 72.8777];
+
+// Animated Number Counter Hook for Live Stats
+const useAnimatedCount = (targetValue, duration = 1200) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof targetValue !== 'number' || isNaN(targetValue)) {
+      setCount(targetValue);
+      return;
+    }
+
+    let start = 0;
+    const end = targetValue;
+    const totalFrames = Math.round(duration / 16);
+    let frame = 0;
+
+    const counter = setInterval(() => {
+      frame++;
+      const progress = frame / totalFrames;
+      // ease-out cubic
+      const current = Math.round(end * (1 - Math.pow(1 - progress, 3)));
+
+      if (frame >= totalFrames) {
+        setCount(end);
+        clearInterval(counter);
+      } else {
+        setCount(current);
+      }
+    }, 16);
+
+    return () => clearInterval(counter);
+  }, [targetValue, duration]);
+
+  return count;
+};
+
+const StatItem = ({ label, value, isNumeric = true, suffix = '' }) => {
+  const animatedNumber = useAnimatedCount(isNumeric ? value : 0);
+  return (
+    <div className="space-y-1">
+      <div className="text-3xl sm:text-4xl font-extrabold text-[#000000] tracking-tight">
+        {isNumeric ? `${animatedNumber}${suffix}` : value}
+      </div>
+      <div className="text-xs font-semibold text-[#545454] uppercase tracking-wider">
+        {label}
+      </div>
+    </div>
+  );
+};
 
 const LandingPage = () => {
   const [reports, setReports] = useState([]);
@@ -26,10 +86,19 @@ const LandingPage = () => {
   });
   const [loading, setLoading] = useState(true);
 
+  // Phone Mockup Active Timeline Step (ticks 0 -> 1 -> 2 -> 3)
+  const [mockupStep, setMockupStep] = useState(0);
+
+  // Interactive Priority Score Demo State
+  const [demoSeverity, setDemoSeverity] = useState('High');
+  const [demoDays, setDemoDays] = useState(3);
+  const [demoNearby, setDemoNearby] = useState(1);
+
   useEffect(() => {
-    document.title = 'CivicLens | Smart Civic Issue Reporting & Resolution';
+    document.title = 'CivicLens | Building Better Communities';
   }, []);
 
+  // Fetch real statistics & reports from the API
   useEffect(() => {
     const fetchLandingData = async () => {
       try {
@@ -52,7 +121,7 @@ const LandingPage = () => {
           setReports(reportsRes.data.reports);
         }
       } catch (err) {
-        console.warn('Landing data note:', err);
+        console.warn('Landing data fetch note:', err);
       } finally {
         setLoading(false);
       }
@@ -61,36 +130,67 @@ const LandingPage = () => {
     fetchLandingData();
   }, []);
 
+  // Phone Mockup Timeline Loop
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setMockupStep((prev) => (prev + 1) % 4);
+    }, 2400);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Demo Priority Score Calculation Formula
+  const sevPoints = {
+    Low: 15,
+    Medium: 30,
+    High: 45,
+    Critical: 60
+  }[demoSeverity];
+
+  let agePoints = 0;
+  if (demoDays <= 1) agePoints = 0;
+  else if (demoDays <= 3) agePoints = 8;
+  else if (demoDays <= 7) agePoints = 16;
+  else agePoints = 25;
+
+  const corroborationPoints = Math.min(demoNearby, 3) * 5;
+  const demoTotalScore = Math.min(100, sevPoints + agePoints + corroborationPoints);
+
+  const mockupSteps = [
+    { label: 'Submitted', color: '#545454' },
+    { label: 'Verified', color: '#276EF1' },
+    { label: 'In Progress', color: '#B76E00' },
+    { label: 'Resolved', color: '#05944F' }
+  ];
+
   return (
     <div className="bg-[#F6F6F6] min-h-screen text-[#000000]">
-      {/* SECTION 1: HERO */}
-      <section className="relative overflow-hidden bg-white pt-12 pb-24 lg:pt-16 lg:pb-32 border-b border-[#E2E2E2]">
+      {/* ============================================================== */}
+      {/* 1. HERO SECTION (Black #000 background, white text, 64px font) */}
+      {/* ============================================================== */}
+      <section className="bg-[#000000] text-white pt-14 pb-28 sm:pt-20 sm:pb-36 lg:pt-24 lg:pb-40 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              {/* Top Pill */}
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F3F3F3] text-[#000000] text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Smart Civic Platform</span>
-              </div>
+              <span className="inline-block text-xs font-bold uppercase tracking-widest text-[#A0A0A0]">
+                Smart Municipal Infrastructure
+              </span>
 
-              {/* Main Headline */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#000000] tracking-[-0.02em] leading-[1.12]">
-                Building Better Communities, <br />
-                <span className="text-[#000000]">One Report at a Time.</span>
+              {/* 64px Desktop / 40px Mobile Headline */}
+              <h1 className="text-[40px] sm:text-[64px] font-extrabold tracking-tight text-white leading-[1.08]">
+                Building Better Communities, One Report at a Time.
               </h1>
 
-              {/* Subtitle */}
-              <p className="text-base sm:text-lg text-[#545454] max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                Report civic issues, track real-time progress, and collaborate with your municipality for a cleaner, safer, and smarter city.
+              {/* One-line subtitle in #CFCFCF */}
+              <p className="text-base sm:text-lg text-[#CFCFCF] max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
+                Report civic issues, track real-time resolution, and hold public works accountable for a cleaner, safer city.
               </p>
 
-              {/* Action Buttons */}
+              {/* Action Buttons: Solid White & Outline White */}
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
                 <Link
                   to="/report"
-                  className="h-[48px] px-6 bg-[#000000] hover:bg-[#1F1F1F] text-white rounded-[8px] text-sm font-semibold flex items-center gap-2 transition-colors"
+                  className="h-[48px] px-6 bg-white hover:bg-[#EEEEEE] text-[#000000] rounded-[8px] text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Report an Issue</span>
                   <ArrowRight className="w-4 h-4" />
@@ -98,447 +198,494 @@ const LandingPage = () => {
 
                 <Link
                   to="/explore"
-                  className="inline-flex items-center gap-2 px-6 h-[48px] bg-[#F3F3F3] hover:bg-[#EAEAEA] text-[#000000] rounded-[8px] text-sm font-semibold transition-colors"
+                  className="h-[48px] px-6 border border-white text-white hover:bg-white/10 rounded-[8px] text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <MapPin className="w-4 h-4 text-[#000000]" />
+                  <MapPin className="w-4 h-4" />
                   <span>Explore Live Map</span>
                 </Link>
               </div>
-
-              {/* Three Check Items under buttons */}
-              <div className="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-[#545454] font-medium">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-[#DFF5E8] text-[#05944F] flex items-center justify-center">
-                    <Check className="w-3 h-3 stroke-[2.5]" />
-                  </div>
-                  <span>Geo-tagged Reports</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-[#E8F0FE] text-[#276EF1] flex items-center justify-center">
-                    <Check className="w-3 h-3 stroke-[2.5]" />
-                  </div>
-                  <span>Real-time Tracking</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-[#F3F3F3] text-[#000000] flex items-center justify-center">
-                    <Check className="w-3 h-3 stroke-[2.5]" />
-                  </div>
-                  <span>Transparent Resolution</span>
-                </div>
-              </div>
             </div>
 
-            {/* Right Side: Flat Vector Illustration + HTML/CSS Phone Mockup */}
-            <div className="lg:col-span-5 relative flex justify-center">
-              {/* Background City Skyline & Road SVG */}
-              <div className="absolute inset-0 flex items-end justify-center pointer-events-none opacity-40 -z-0">
-                <svg
-                  viewBox="0 0 500 380"
-                  className="w-full h-auto max-w-lg"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <rect x="40" y="160" width="45" height="180" rx="3" fill="#E2E2E2" />
-                  <rect x="95" y="120" width="55" height="220" rx="4" fill="#D4D4D4" />
-                  <rect x="160" y="80" width="60" height="260" rx="4" fill="#E2E2E2" />
-                  <rect x="230" y="130" width="50" height="210" rx="4" fill="#D4D4D4" />
-                  <rect x="290" y="170" width="65" height="170" rx="4" fill="#E2E2E2" />
-                  <rect x="365" y="140" width="50" height="200" rx="4" fill="#D4D4D4" />
-                  <rect x="0" y="335" width="500" height="45" fill="#E2E2E2" rx="6" />
-                </svg>
+            {/* Right Phone Mockup (HTML/CSS, 6s gentle float, ticking timeline) */}
+            <div className="lg:col-span-5 relative flex items-center justify-center">
+              {/* Floating Status Chips */}
+              <div className="hidden sm:block absolute -top-4 -left-6 z-20 px-3.5 py-1.5 rounded-[8px] bg-white text-[#000000] shadow-xl text-xs font-bold border border-[#E2E2E2] animate-bounce">
+                ⚡ Pothole Reported
+              </div>
+              <div className="hidden sm:block absolute top-1/2 -right-8 z-20 px-3.5 py-1.5 rounded-[8px] bg-[#DFF5E8] text-[#05944F] shadow-xl text-xs font-bold border border-[#05944F]/20">
+                ✓ Repair Verified
+              </div>
+              <div className="hidden sm:block absolute -bottom-6 -left-4 z-20 px-3.5 py-1.5 rounded-[8px] bg-white text-[#000000] shadow-xl text-xs font-bold border border-[#E2E2E2]">
+                📍 Mumbai Ward H-West
               </div>
 
-              {/* Phone Mockup recolored to Uber theme */}
-              <div className="relative z-10 w-72 sm:w-80 rounded-[36px] bg-[#000000] p-3 shadow-xl border-4 border-[#1F1F1F]">
-                {/* Phone Notch/Island */}
-                <div className="w-24 h-4 bg-[#1F1F1F] rounded-full mx-auto mb-2 flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 bg-[#000000] rounded-full" />
+              {/* Phone Chassis */}
+              <div className="w-[300px] sm:w-[320px] rounded-[38px] p-3 bg-[#1A1A1A] border-4 border-[#333333] shadow-2xl float-phone relative">
+                {/* Speaker Notch */}
+                <div className="w-20 h-4 bg-[#111111] rounded-full mx-auto mb-2 flex items-center justify-center">
+                  <div className="w-3 h-1 bg-[#333333] rounded-full" />
                 </div>
 
-                {/* Inner Phone Screen Content */}
-                <div className="bg-white rounded-[24px] overflow-hidden p-3.5 space-y-3 border border-[#E2E2E2] text-left">
-                  {/* App Header Inside Phone */}
+                {/* Inner Screen */}
+                <div className="bg-white rounded-[26px] p-4 text-[#000000] space-y-3.5 overflow-hidden">
                   <div className="flex items-center justify-between pb-2 border-b border-[#E2E2E2]">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-5 h-5 rounded-[4px] bg-[#000000] flex items-center justify-center text-white">
-                        <MapPin className="w-3 h-3" />
+                      <div className="w-4 h-4 bg-[#000000] rounded flex items-center justify-center text-white">
+                        <MapPin className="w-2.5 h-2.5 text-white" />
                       </div>
-                      <span className="font-bold text-xs text-[#000000]">CivicLens</span>
+                      <span className="font-bold text-xs">CivicLens</span>
                     </div>
-                    <span className="text-[10px] text-[#545454] font-mono">10:42 AM</span>
-                  </div>
-
-                  {/* Photo of Pothole inside phone */}
-                  <div className="relative rounded-[8px] overflow-hidden bg-[#F3F3F3] border border-[#E2E2E2]">
-                    <img
-                      src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=500"
-                      alt="Pothole on Main Road"
-                      className="w-full h-24 object-cover"
-                    />
-                    <span className="absolute top-2 right-2 bg-[#FFF3D6] text-[#B76E00] text-[9px] font-bold px-2 py-0.5 rounded-full">
-                      In Progress
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#DFF5E8] text-[#05944F]">
+                      Live Sync
                     </span>
                   </div>
 
-                  {/* Defect details */}
+                  {/* Photo Evidence in Phone */}
+                  <div className="h-28 rounded-[10px] bg-black overflow-hidden relative">
+                    <img
+                      src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=500&auto=format&fit=crop&q=80"
+                      alt="Pothole issue"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute bottom-1.5 left-1.5 bg-black/80 text-white font-mono text-[9px] px-1.5 py-0.5 rounded">
+                      CVL-2026-4029
+                    </span>
+                  </div>
+
                   <div>
                     <h4 className="font-bold text-xs text-[#000000] leading-snug">
-                      Pothole on Main Road
+                      Deep Pothole at Linking Rd
                     </h4>
-                    <p className="text-[10px] text-[#545454] flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3 text-[#545454] shrink-0" />
-                      <span>SV Road, Bandra West, Mumbai</span>
+                    <p className="text-[10px] text-[#545454] mt-0.5">
+                      Bandra West • Priority Score: 85/100
                     </p>
                   </div>
 
-                  {/* 4-Step Vertical Timeline */}
-                  <div className="bg-[#F6F6F6] rounded-[8px] p-2.5 border border-[#E2E2E2] space-y-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-[#05944F] text-white flex items-center justify-center text-[10px] shrink-0">
-                        ✓
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold text-[#000000] block leading-tight">Submitted</span>
-                        <span className="text-[9px] text-[#545454]">Issue reported successfully</span>
-                      </div>
+                  {/* Ticking 4-Step Progression */}
+                  <div className="pt-2 border-t border-[#E2E2E2]">
+                    <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-[#545454] mb-1.5">
+                      <span>Status Flow</span>
+                      <span style={{ color: mockupSteps[mockupStep].color }}>
+                        {mockupSteps[mockupStep].label}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-[#276EF1] text-white flex items-center justify-center text-[10px] shrink-0">
-                        ✓
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold text-[#000000] block leading-tight">Verified</span>
-                        <span className="text-[9px] text-[#545454]">Reviewed by municipality</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-[#B76E00] text-white flex items-center justify-center text-[10px] shrink-0">
-                        ●
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold text-[#B76E00] block leading-tight">In Progress</span>
-                        <span className="text-[9px] text-[#545454]">Crew dispatched on-site</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 opacity-50">
-                      <div className="w-4 h-4 rounded-full bg-[#E2E2E2] text-[#545454] flex items-center justify-center text-[10px] shrink-0">
-                        ○
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-semibold text-[#545454] block leading-tight">Resolved</span>
-                        <span className="text-[9px] text-[#545454]">Inspection pending</span>
-                      </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {mockupSteps.map((step, idx) => (
+                        <div
+                          key={step.label}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            idx <= mockupStep ? 'bg-[#000000]' : 'bg-[#E2E2E2]'
+                          }`}
+                        />
+                      ))}
                     </div>
                   </div>
-
-                  {/* Button inside phone */}
-                  <Link
-                    to="/explore"
-                    className="w-full py-2 bg-[#000000] text-white text-[10px] font-semibold rounded-[8px] flex items-center justify-center"
-                  >
-                    View Real-Time Updates
-                  </Link>
                 </div>
-              </div>
-
-              {/* Floating badges next to phone */}
-              <div className="hidden sm:block absolute -right-6 top-8 bg-white p-2.5 rounded-[12px] border border-[#E2E2E2] text-left space-y-1 z-20">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-[#DFF5E8] text-[#05944F] flex items-center justify-center text-[10px]">
-                    ✓
-                  </div>
-                  <span className="text-xs font-bold text-[#000000]">Verified</span>
-                </div>
-                <p className="text-[10px] text-[#545454]">Ward 12 Municipal Review</p>
-              </div>
-
-              <div className="hidden sm:block absolute -left-6 bottom-14 bg-white p-2.5 rounded-[12px] border border-[#E2E2E2] text-left space-y-1 z-20">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-[#FFF3D6] text-[#B76E00] flex items-center justify-center text-[10px]">
-                    ●
-                  </div>
-                  <span className="text-xs font-bold text-[#000000]">Field Crew Active</span>
-                </div>
-                <p className="text-[10px] text-[#545454]">Pothole patching underway</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 2: STATS CARD OVERLAPPING HERO */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-16 relative z-30">
-        <div className="bg-white rounded-[12px] border border-[#E2E2E2] p-6 sm:p-7">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x divide-[#E2E2E2]">
-            {/* Stat 1: Total Reports */}
-            <div className="flex items-center gap-3.5 md:px-6">
-              <div className="w-12 h-12 rounded-full bg-[#F3F3F3] text-[#000000] flex items-center justify-center shrink-0">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-bold text-[#000000] tracking-tight">
-                  {loading ? '...' : stats.total}
-                </div>
-                <div className="text-xs font-medium text-[#545454]">Total Reports</div>
-              </div>
+      {/* ============================================================== */}
+      {/* 2. LIVE STATS CARD (White card overlapping the hero's edge)   */}
+      {/* ============================================================== */}
+      <section className="-mt-14 sm:-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+        <div className="bg-white rounded-[16px] border border-[#E2E2E2] shadow-lg p-6 sm:p-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E2E2]">
+            <div className="pt-2 sm:pt-0">
+              <StatItem label="Total Reports Logged" value={stats.total} />
             </div>
-
-            {/* Stat 2: In Progress */}
-            <div className="flex items-center gap-3.5 md:px-6">
-              <div className="w-12 h-12 rounded-full bg-[#FFF3D6] text-[#B76E00] flex items-center justify-center shrink-0">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-bold text-[#B76E00] tracking-tight">
-                  {loading ? '...' : stats.inProgress}
-                </div>
-                <div className="text-xs font-medium text-[#545454]">In Progress</div>
-              </div>
+            <div className="pt-4 sm:pt-0 sm:pl-8">
+              <StatItem label="Active in Progress" value={stats.inProgress} />
             </div>
-
-            {/* Stat 3: Resolved */}
-            <div className="flex items-center gap-3.5 md:px-6">
-              <div className="w-12 h-12 rounded-full bg-[#DFF5E8] text-[#05944F] flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-bold text-[#05944F] tracking-tight">
-                  {loading ? '...' : stats.resolved}
-                </div>
-                <div className="text-xs font-medium text-[#545454]">Resolved</div>
-              </div>
+            <div className="pt-4 sm:pt-0 sm:pl-8">
+              <StatItem label="Verified Resolved" value={stats.resolved} />
             </div>
-
-            {/* Stat 4: Avg Resolution */}
-            <div className="flex items-center gap-3.5 md:px-6">
-              <div className="w-12 h-12 rounded-full bg-[#F3F3F3] text-[#000000] flex items-center justify-center shrink-0">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="text-2xl sm:text-3xl font-bold text-[#000000] tracking-tight">
-                  {stats.avgResolution}
-                </div>
-                <div className="text-xs font-medium text-[#545454]">Avg. Resolution Time</div>
-              </div>
+            <div className="pt-4 sm:pt-0 sm:pl-8">
+              <StatItem
+                label="Avg. Resolution Time"
+                value={stats.avgResolution}
+                isNumeric={false}
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: HOW CIVICLENS WORKS */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-12">
-        <div>
-          <span className="px-3 py-1 rounded-full bg-[#F3F3F3] text-[#000000] text-xs font-bold tracking-wider uppercase">
-            HOW IT WORKS
+      {/* ============================================================== */}
+      {/* 3. HOW IT WORKS (4 steps, connector line, hover lift)         */}
+      {/* ============================================================== */}
+      <section className="py-20 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center space-y-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
+            Transparent Operational Pipeline
           </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#000000] tracking-tight mt-3">
-            From Report to Resolution
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#000000] tracking-tight">
+            How It Works
           </h2>
-          <p className="text-xs sm:text-sm text-[#545454] max-w-lg mx-auto mt-2">
-            A simple, transparent process to get civic issues fixed in your neighborhood.
+          <p className="text-sm text-[#545454] max-w-xl mx-auto">
+            From resident submission to confirmed municipal resolution in four accountable stages.
           </p>
         </div>
 
-        {/* 4 Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] text-left space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] text-[#000000] flex items-center justify-center">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <span className="w-6 h-6 rounded-full bg-[#000000] text-white text-xs font-bold flex items-center justify-center">
-                1
-              </span>
-            </div>
-            <h3 className="text-base font-bold text-[#000000]">Report</h3>
-            <p className="text-xs text-[#545454] leading-relaxed">
-              Submit an issue with photo, description, and exact GPS coordinates on the interactive map.
-            </p>
-          </div>
+        <div className="relative">
+          {/* Connector Line across cards */}
+          <div className="hidden lg:block absolute top-1/2 left-8 right-8 h-[2px] bg-[#E2E2E2] -translate-y-6 z-0" />
 
-          <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] text-left space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] text-[#000000] flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+            {/* Step 1 */}
+            <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-3 hover:-translate-y-1.5 hover:shadow-md transition-all duration-200">
+              <div className="w-10 h-10 rounded-[8px] bg-[#000000] text-white font-bold flex items-center justify-center text-sm">
+                01
               </div>
-              <span className="w-6 h-6 rounded-full bg-[#000000] text-white text-xs font-bold flex items-center justify-center">
-                2
-              </span>
+              <h3 className="text-base font-bold text-[#000000]">1. Report</h3>
+              <p className="text-xs text-[#545454] leading-relaxed">
+                Take a quick photo and mark the defect location. GPS coordinates and category are captured instantly.
+              </p>
             </div>
-            <h3 className="text-base font-bold text-[#000000]">Verify</h3>
-            <p className="text-xs text-[#545454] leading-relaxed">
-              Municipal team reviews the complaint, eliminates duplicates, and verifies urgency level.
-            </p>
-          </div>
 
-          <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] text-left space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] text-[#000000] flex items-center justify-center">
-                <Wrench className="w-5 h-5" />
+            {/* Step 2 */}
+            <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-3 hover:-translate-y-1.5 hover:shadow-md transition-all duration-200">
+              <div className="w-10 h-10 rounded-[8px] bg-[#000000] text-white font-bold flex items-center justify-center text-sm">
+                02
               </div>
-              <span className="w-6 h-6 rounded-full bg-[#000000] text-white text-xs font-bold flex items-center justify-center">
-                3
-              </span>
+              <h3 className="text-base font-bold text-[#000000]">2. Verify</h3>
+              <p className="text-xs text-[#545454] leading-relaxed">
+                Municipal intake staff verifies defect details, clusters duplicate reports within 500m, and validates urgency.
+              </p>
             </div>
-            <h3 className="text-base font-bold text-[#000000]">Act</h3>
-            <p className="text-xs text-[#545454] leading-relaxed">
-              Assigned field crew receives the work order, navigates to location, and executes repairs.
-            </p>
-          </div>
 
-          <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] text-left space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] text-[#000000] flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5" />
+            {/* Step 3 */}
+            <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-3 hover:-translate-y-1.5 hover:shadow-md transition-all duration-200">
+              <div className="w-10 h-10 rounded-[8px] bg-[#000000] text-white font-bold flex items-center justify-center text-sm">
+                03
               </div>
-              <span className="w-6 h-6 rounded-full bg-[#000000] text-white text-xs font-bold flex items-center justify-center">
-                4
-              </span>
+              <h3 className="text-base font-bold text-[#000000]">3. Act</h3>
+              <p className="text-xs text-[#545454] leading-relaxed">
+                Automated triage assigns the repair to the appropriate field squad, updating live dispatch status.
+              </p>
             </div>
-            <h3 className="text-base font-bold text-[#000000]">Track</h3>
-            <p className="text-xs text-[#545454] leading-relaxed">
-              Monitor real-time progress until final resolution with timestamped proof on public timeline.
-            </p>
+
+            {/* Step 4 */}
+            <div className="bg-white p-6 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-3 hover:-translate-y-1.5 hover:shadow-md transition-all duration-200">
+              <div className="w-10 h-10 rounded-[8px] bg-[#000000] text-white font-bold flex items-center justify-center text-sm">
+                04
+              </div>
+              <h3 className="text-base font-bold text-[#000000]">4. Resolve</h3>
+              <p className="text-xs text-[#545454] leading-relaxed">
+                Field officers upload before/after proof photos. Citizens are notified and submit star ratings.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 4: KEY FEATURES */}
-      <section className="py-16 bg-white border-y border-[#E2E2E2]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center">
-            <span className="px-3 py-1 rounded-full bg-[#F3F3F3] text-[#000000] text-xs font-bold tracking-wider uppercase">
-              KEY FEATURES
+      {/* ============================================================== */}
+      {/* 4. FEATURES as a BENTO GRID (2 rows, mix white & black cards) */}
+      {/* ============================================================== */}
+      <section className="py-16 sm:py-20 bg-white border-y border-[#E2E2E2]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
+              Platform Architecture
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#000000] tracking-tight mt-3">
-              A Smarter Way to Manage Civic Issues
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#000000] tracking-tight">
+              Built for Speed, Transparency, and Scale
             </h2>
-            <p className="text-xs sm:text-sm text-[#545454] max-w-lg mx-auto mt-2">
-              Structured civic tools built for transparent citizen reporting and efficient municipal governance.
+            <p className="text-sm text-[#545454] max-w-xl mx-auto">
+              Every feature exists to eliminate municipal delays and empower citizen oversight.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-[12px] border border-[#E2E2E2] bg-[#F6F6F6] space-y-3">
-              <div className="w-10 h-10 rounded-[8px] bg-white text-[#000000] border border-[#E2E2E2] flex items-center justify-center">
-                <MapPin className="w-5 h-5" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Bento Row 1 - Card 1 (Span 2) */}
+            <div className="md:col-span-2 bg-[#000000] text-white p-8 rounded-[16px] space-y-4 flex flex-col justify-between">
+              <div className="w-10 h-10 rounded-[8px] bg-white/10 flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-white" />
               </div>
-              <h3 className="text-base font-bold text-[#000000]">Geo-Tagged Reports</h3>
-              <p className="text-xs text-[#545454] leading-relaxed">
-                Accurate pin-drop location tagging paired with mandatory on-site photo evidence.
-              </p>
+              <div>
+                <h3 className="text-xl font-bold text-white mb-2">
+                  Geo-Tagged Reports with Zero API Keys
+                </h3>
+                <p className="text-xs sm:text-sm text-[#CFCFCF] leading-relaxed">
+                  Pinpoint road defects, leaking mains, and broken lights on open Leaflet tiles without third-party proprietary mapping fees.
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 rounded-[12px] border border-[#E2E2E2] bg-[#F6F6F6] space-y-3">
-              <div className="w-10 h-10 rounded-[8px] bg-white text-[#000000] border border-[#E2E2E2] flex items-center justify-center">
-                <Layers className="w-5 h-5" />
+            {/* Bento Row 1 - Card 2 */}
+            <div className="bg-white p-8 rounded-[16px] border border-[#E2E2E2] space-y-4 shadow-xs flex flex-col justify-between">
+              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] flex items-center justify-center">
+                <Layers className="w-5 h-5 text-[#000000]" />
               </div>
-              <h3 className="text-base font-bold text-[#000000]">Duplicate Detection</h3>
-              <p className="text-xs text-[#545454] leading-relaxed">
-                Finds and links similar nearby complaints within 250m to prevent duplicate work orders.
-              </p>
+              <div>
+                <h3 className="text-base font-bold text-[#000000] mb-1.5">
+                  Spatial Duplicate Detection
+                </h3>
+                <p className="text-xs text-[#545454] leading-relaxed">
+                  Clusters reports within a 500m radius into corroboration points rather than filing duplicate tickets.
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 rounded-[12px] border border-[#E2E2E2] bg-[#F6F6F6] space-y-3">
-              <div className="w-10 h-10 rounded-[8px] bg-white text-[#000000] border border-[#E2E2E2] flex items-center justify-center">
-                <BarChart2 className="w-5 h-5" />
+            {/* Bento Row 2 - Card 3 */}
+            <div className="bg-white p-8 rounded-[16px] border border-[#E2E2E2] space-y-4 shadow-xs flex flex-col justify-between">
+              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-[#000000]" />
               </div>
-              <h3 className="text-base font-bold text-[#000000]">Priority Scoring</h3>
-              <p className="text-xs text-[#545454] leading-relaxed">
-                Explainable, rule-based priority scoring based on hazard severity, age, and corroboration.
-              </p>
+              <div>
+                <h3 className="text-base font-bold text-[#000000] mb-1.5">
+                  Explainable Priority Score
+                </h3>
+                <p className="text-xs text-[#545454] leading-relaxed">
+                  Calculates a clear 0-100 score from hazard severity, duration open, and community corroborations.
+                </p>
+              </div>
             </div>
 
-            <div className="p-6 rounded-[12px] border border-[#E2E2E2] bg-[#F6F6F6] space-y-3">
-              <div className="w-10 h-10 rounded-[8px] bg-white text-[#000000] border border-[#E2E2E2] flex items-center justify-center">
-                <Clock className="w-5 h-5" />
+            {/* Bento Row 2 - Card 4 */}
+            <div className="bg-white p-8 rounded-[16px] border border-[#E2E2E2] space-y-4 shadow-xs flex flex-col justify-between">
+              <div className="w-10 h-10 rounded-[8px] bg-[#F3F3F3] flex items-center justify-center">
+                <Clock className="w-5 h-5 text-[#000000]" />
               </div>
-              <h3 className="text-base font-bold text-[#000000]">Real-Time Tracking</h3>
-              <p className="text-xs text-[#545454] leading-relaxed">
-                Track every stage from intake to resolution with public updates and field notes.
-              </p>
+              <div>
+                <h3 className="text-base font-bold text-[#000000] mb-1.5">
+                  Real-Time Audit Timeline
+                </h3>
+                <p className="text-xs text-[#545454] leading-relaxed">
+                  Chronological timestamps and field worker notes provide radical public accountability on every issue.
+                </p>
+              </div>
+            </div>
+
+            {/* Bento Row 2 - Card 5 (Span 1) */}
+            <div className="bg-[#000000] text-white p-8 rounded-[16px] space-y-4 flex flex-col justify-between">
+              <div className="w-10 h-10 rounded-[8px] bg-white/10 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white mb-1.5">
+                  Role-Based Operations
+                </h3>
+                <p className="text-xs text-[#CFCFCF] leading-relaxed">
+                  Dedicated interfaces for citizens, triage operators, and on-duty field officers with CSV exports.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 5: LIVE CIVIC ISSUES MAP CARD */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="bg-white rounded-[12px] border border-[#E2E2E2] p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* ============================================================== */}
+      {/* 5. INTERACTIVE PRIORITY SCORE DEMO                            */}
+      {/* ============================================================== */}
+      <section className="py-20 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white p-6 sm:p-10 rounded-[16px] border border-[#E2E2E2] shadow-sm space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E2E2E2]">
             <div>
-              <span className="text-xs font-bold text-[#276EF1] uppercase tracking-wider">
-                COMMUNITY OVERVIEW
+              <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
+                Interactive Simulator
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#000000] tracking-tight mt-1">
-                Live Civic Issues Map
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#000000] mt-1">
+                Deterministic Priority Scoring
+              </h2>
+              <p className="text-xs sm:text-sm text-[#545454] mt-1 max-w-xl">
+                Test the exact algorithm that ranks the triage queue. No hidden bias, no black box.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 self-start sm:self-auto">
+              <span className="text-xs font-bold text-[#545454]">Live Score:</span>
+              <span className="text-2xl font-black text-[#000000] bg-[#F3F3F3] px-4 py-1 rounded-[8px] border border-[#E2E2E2] font-mono">
+                {demoTotalScore} / 100
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            {/* Control 1: Severity */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-[#000000] uppercase tracking-wider">
+                1. Hazard Severity Base
+              </label>
+              <select
+                value={demoSeverity}
+                onChange={(e) => setDemoSeverity(e.target.value)}
+                className="w-full h-11 px-3 text-xs rounded-[8px] border border-[#E2E2E2] bg-white text-[#000000] font-semibold focus:outline-none focus:border-[#000000] cursor-pointer"
+              >
+                <option value="Low">Low Severity (15 pts)</option>
+                <option value="Medium">Medium Severity (30 pts)</option>
+                <option value="High">High Severity (45 pts)</option>
+                <option value="Critical">Critical Hazard (60 pts)</option>
+              </select>
+              <span className="text-[11px] text-[#545454] block">
+                Selected: {demoSeverity} ({sevPoints} pts)
+              </span>
+            </div>
+
+            {/* Control 2: Days Open */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-xs font-bold text-[#000000] uppercase tracking-wider">
+                <span>2. Days Open</span>
+                <span className="font-mono text-[#000000]">{demoDays} Days</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="10"
+                value={demoDays}
+                onChange={(e) => setDemoDays(Number(e.target.value))}
+                className="w-full h-2 bg-[#E2E2E2] rounded-lg appearance-none cursor-pointer accent-[#000000]"
+              />
+              <span className="text-[11px] text-[#545454] block">
+                Age Weight: +{agePoints} pts (caps at 25)
+              </span>
+            </div>
+
+            {/* Control 3: Neighbor Reports */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-xs font-bold text-[#000000] uppercase tracking-wider">
+                <span>3. Corroborations</span>
+                <span className="font-mono text-[#000000]">{demoNearby} Reports</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="5"
+                value={demoNearby}
+                onChange={(e) => setDemoNearby(Number(e.target.value))}
+                className="w-full h-2 bg-[#E2E2E2] rounded-lg appearance-none cursor-pointer accent-[#000000]"
+              />
+              <span className="text-[11px] text-[#545454] block">
+                Bonus: +{corroborationPoints} pts (max +15)
+              </span>
+            </div>
+          </div>
+
+          {/* Formula Breakdown Footer */}
+          <div className="pt-4 border-t border-[#E2E2E2] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div className="text-[#545454]">
+              Exact Math:{' '}
+              <code className="bg-[#F3F3F3] px-2.5 py-1 rounded-[6px] text-[#000000] font-mono font-semibold">
+                Severity({sevPoints}) + Age({agePoints}) + Corroboration({corroborationPoints}) ={' '}
+                {demoTotalScore} / 100
+              </code>
+            </div>
+
+            <Link
+              to="/how-it-works"
+              className="text-[#276EF1] font-semibold hover:underline flex items-center gap-1"
+            >
+              <span>Learn about prioritization</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================== */}
+      {/* 6. LIVE MAP & RECENT ISSUES                                   */}
+      {/* ============================================================== */}
+      <section className="py-16 sm:py-20 bg-white border-t border-[#E2E2E2]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
+                Municipal GIS Overview
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#000000] tracking-tight">
+                Live Defect Map & Recent Submissions
               </h2>
               <p className="text-xs sm:text-sm text-[#545454] mt-1">
-                Explore real-time reports across Mumbai with interactive status pins.
+                Explore real-time municipal tickets currently active across Greater Mumbai.
               </p>
             </div>
 
             <Link
               to="/explore"
-              className="h-[40px] px-5 text-xs bg-[#000000] hover:bg-[#1F1F1F] text-white font-semibold rounded-[8px] flex items-center gap-1.5 self-start sm:self-auto shrink-0 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#000000] hover:text-[#276EF1] transition-colors"
             >
-              <span>Explore Full Map</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>View full screen map</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="h-[360px] sm:h-[420px] rounded-[8px] overflow-hidden border border-[#E2E2E2]">
-            <MapView
-              reports={reports}
-              center={[19.0760, 72.8777]}
-              zoom={12}
-              height="100%"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#545454] pt-2 border-t border-[#E2E2E2]">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" /> Potholes
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4]" /> Water Leaks
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" /> Garbage
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#6366F1]" /> Drainage
-              </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Map on the Left */}
+            <div className="lg:col-span-7 h-[420px] rounded-[12px] overflow-hidden border border-[#E2E2E2] shadow-xs">
+              <MapView
+                reports={reports}
+                center={CITY_CENTER}
+                zoom={12}
+                height="100%"
+                showLegend={true}
+              />
             </div>
-            <span className="font-semibold text-[#000000]">
-              Showing {reports.length} seeded Mumbai reports
-            </span>
+
+            {/* 4 Most Recent Reports on the Right */}
+            <div className="lg:col-span-5 space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#545454] px-1">
+                Recent Incident Tickets
+              </div>
+
+              {reports.slice(0, 4).map((report) => (
+                <Link
+                  key={report._id}
+                  to={`/reports/${report._id}`}
+                  className="block p-3.5 rounded-[12px] bg-[#F9FAFB] hover:bg-[#F3F3F3] border border-[#E2E2E2] transition-colors group"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-mono text-[11px] font-bold text-[#276EF1]">
+                      {report.reportCode}
+                    </span>
+                    <StatusBadge status={report.status} size="sm" />
+                  </div>
+                  <h4 className="text-xs font-bold text-[#000000] group-hover:text-[#276EF1] line-clamp-1 transition-colors">
+                    {report.title}
+                  </h4>
+                  <div className="flex items-center justify-between mt-1 text-[11px] text-[#545454]">
+                    <span className="truncate max-w-[200px]">{report.addressLabel}</span>
+                    <span className="font-mono font-bold text-[#000000]">
+                      {report.priorityScore} pts
+                    </span>
+                  </div>
+                </Link>
+              ))}
+
+              {/* Prompt to report */}
+              <div className="pt-2">
+                <Link
+                  to="/report"
+                  className="w-full h-11 flex items-center justify-center gap-2 bg-[#000000] hover:bg-[#1F1F1F] text-white text-xs font-bold rounded-[8px] transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Report an Issue in Your Neighborhood</span>
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 6: CTA BANNER (SOLID BLACK WITH WHITE BUTTON) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="bg-[#000000] rounded-[12px] p-8 sm:p-12 text-white relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 relative z-10 text-center sm:text-left">
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Be a Part of a Cleaner, Safer City
-            </h3>
-            <p className="text-[#A0A0A0] text-xs sm:text-sm max-w-lg">
-              Spot a hazard in your street? Submit a report on CivicLens and help your community thrive.
-            </p>
-          </div>
-
+      {/* ============================================================== */}
+      {/* FINAL BOTTOM CALL TO ACTION                                    */}
+      {/* ============================================================== */}
+      <section className="bg-[#000000] text-white py-16 px-4 text-center space-y-5">
+        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+          Ready to Make Your Neighborhood Better?
+        </h2>
+        <p className="text-xs sm:text-sm text-[#CFCFCF] max-w-md mx-auto">
+          Join thousands of citizens improving municipal roads, lighting, and sanitation every day.
+        </p>
+        <div className="pt-2">
           <Link
-            to="/report"
-            className="relative z-10 px-6 h-[48px] bg-white hover:bg-[#F3F3F3] text-[#000000] rounded-[8px] text-sm font-bold flex items-center gap-2 shrink-0 transition-colors"
+            to="/register"
+            className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-black font-bold text-xs rounded-[8px] hover:bg-[#EEEEEE] transition-colors"
           >
-            <span>Report an Issue</span>
-            <ArrowRight className="w-4 h-4 text-[#000000]" />
+            <span>Create a Free Citizen Account</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>

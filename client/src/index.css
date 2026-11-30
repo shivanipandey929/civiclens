@@ -123,6 +123,10 @@
   animation: authFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.float-phone {
+  animation: floatDrift 6s ease-in-out infinite;
+}
+
 .auth-anim-paused * {
   animation-play-state: paused !important;
 }

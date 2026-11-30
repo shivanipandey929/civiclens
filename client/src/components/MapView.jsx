@@ -35,8 +35,8 @@ const createCustomPin = (category, isSelected = false) => {
         display: flex;
         align-items: center;
         justify-content: center;
-        border: ${isSelected ? '3px solid #0F2A5C' : '2px solid white'};
-        box-shadow: ${isSelected ? '0 4px 12px rgba(15,42,92,0.45)' : '0 2px 6px rgba(0,0,0,0.25)'};
+        border: ${isSelected ? '3px solid #000000' : '2px solid white'};
+        box-shadow: ${isSelected ? '0 4px 12px rgba(0,0,0,0.5)' : '0 2px 6px rgba(0,0,0,0.25)'};
         transition: all 200ms ease;
       ">
         <div style="

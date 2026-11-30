@@ -11,26 +11,26 @@ export const EmptyState = ({
   onAction = null
 }) => {
   return (
-    <div className="bg-white p-8 sm:p-12 rounded-2xl border border-slate-200/90 shadow-card text-center space-y-3 max-w-md mx-auto">
-      <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center mx-auto">
+    <div className="bg-white p-8 sm:p-12 rounded-[12px] border border-[#E2E2E2] shadow-xs text-center space-y-3 max-w-md mx-auto">
+      <div className="w-12 h-12 rounded-[12px] bg-[#F3F3F3] text-[#000000] flex items-center justify-center mx-auto">
         <Icon className="w-6 h-6" />
       </div>
-      <h3 className="text-base font-bold text-[#0F2A5C]">{title}</h3>
-      <p className="text-xs text-slate-500 leading-relaxed">{description}</p>
+      <h3 className="text-base font-bold text-[#000000]">{title}</h3>
+      <p className="text-xs text-[#545454] leading-relaxed">{description}</p>
 
-      {(actionLabel && (actionLink || onAction)) && (
+      {actionLabel && (actionLink || onAction) && (
         <div className="pt-2">
           {actionLink ? (
             <Link
               to={actionLink}
-              className="btn-primary h-10 px-4 text-xs rounded-xl shadow-xs inline-flex items-center gap-1.5"
+              className="h-10 px-4 text-xs font-semibold rounded-[8px] bg-[#000000] hover:bg-[#1F1F1F] text-white inline-flex items-center gap-1.5 transition-colors"
             >
               {actionLabel}
             </Link>
           ) : (
             <button
               onClick={onAction}
-              className="btn-primary h-10 px-4 text-xs rounded-xl shadow-xs inline-flex items-center gap-1.5"
+              className="h-10 px-4 text-xs font-semibold rounded-[8px] bg-[#000000] hover:bg-[#1F1F1F] text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               {actionLabel}
             </button>
@@ -46,17 +46,17 @@ export const ErrorState = ({
   onRetry = null
 }) => {
   return (
-    <div className="bg-white p-8 rounded-2xl border border-rose-200 text-center space-y-3 max-w-md mx-auto shadow-card">
-      <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+    <div className="bg-white p-8 rounded-[12px] border border-[#E2E2E2] text-center space-y-3 max-w-md mx-auto shadow-xs">
+      <div className="w-12 h-12 rounded-[12px] bg-[#FDECEA] text-[#E11900] flex items-center justify-center mx-auto">
         <AlertCircle className="w-6 h-6" />
       </div>
-      <h3 className="text-base font-bold text-slate-900">Unable to load data</h3>
-      <p className="text-xs text-slate-500 leading-relaxed">{message}</p>
+      <h3 className="text-base font-bold text-[#000000]">Unable to load data</h3>
+      <p className="text-xs text-[#545454] leading-relaxed">{message}</p>
       {onRetry && (
         <div className="pt-2">
           <button
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#000000] hover:bg-[#1F1F1F] text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>

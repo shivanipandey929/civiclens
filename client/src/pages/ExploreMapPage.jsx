@@ -89,25 +89,34 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
   const mapAreaHeight = isDashboard ? 'calc(100vh - 195px)' : 'calc(100vh - 240px)';
 
   return (
-    <div className={`max-w-7xl mx-auto ${isDashboard ? 'space-y-4' : 'px-4 sm:px-6 lg:px-8 py-8 space-y-6'}`}>
-      {/* Page Header (Rendered only on public layout; hidden on /app/map) */}
+    <div
+      className={`max-w-7xl mx-auto ${
+        isDashboard ? 'space-y-4' : 'px-4 sm:px-6 lg:px-8 py-8 space-y-6'
+      }`}
+    >
+      {/* Page Header (Rendered on public layout with 48px title; minimal in dashboard) */}
       {!isDashboard ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
-              Explore Civic Issues Map
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
+              Public GIS Registry
+            </span>
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#000000] leading-none">
+              Live Issue Map
             </h1>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
-              Browse public civic defect tickets, monitor municipal repair queues, and inspect geographic clusters.
+            <p className="text-sm sm:text-base text-[#545454] max-w-2xl leading-relaxed">
+              Browse real-time municipal defect tickets, inspect geographic clusters, and track active work orders.
             </p>
           </div>
 
           {/* View Mode Switcher */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-[12px] border border-[#E2E8F0] shadow-xs self-start sm:self-auto">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-[10px] border border-[#E2E2E2] shadow-xs self-start sm:self-auto">
             <button
               onClick={() => setViewMode('split')}
               className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'split' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'split'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               Split View
@@ -115,7 +124,9 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             <button
               onClick={() => setViewMode('map')}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'map' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'map'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               <MapIcon className="w-3.5 h-3.5" />
@@ -124,7 +135,9 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             <button
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'list' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'list'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -134,15 +147,17 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
         </div>
       ) : (
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-medium text-[#64748B]">
-            Real-time interactive civic defect map across Mumbai.
+          <div className="text-xs font-medium text-[#545454]">
+            Real-time interactive civic defect map across Mumbai municipal zones.
           </div>
           {/* View Mode Switcher in Dashboard */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-[12px] border border-[#E2E8F0] shadow-xs">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-[10px] border border-[#E2E2E2] shadow-xs">
             <button
               onClick={() => setViewMode('split')}
               className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'split' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'split'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               Split
@@ -150,7 +165,9 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             <button
               onClick={() => setViewMode('map')}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'map' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'map'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               <MapIcon className="w-3.5 h-3.5" />
@@ -159,7 +176,9 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             <button
               onClick={() => setViewMode('list')}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                viewMode === 'list' ? 'bg-[#1D4ED8] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'list'
+                  ? 'bg-[#000000] text-white'
+                  : 'text-[#545454] hover:text-[#000000] hover:bg-[#F3F3F3]'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -170,15 +189,19 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
       )}
 
       {/* Filter and Search Bar */}
-      <div className={`sticky ${isDashboard ? 'top-16 z-20' : 'top-20 z-30'} bg-white/95 backdrop-blur-xs p-3.5 sm:p-4 rounded-[16px] border border-[#E2E8F0] shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between`}>
+      <div
+        className={`sticky ${
+          isDashboard ? 'top-16 z-20' : 'top-20 z-30'
+        } bg-white/95 backdrop-blur-xs p-3.5 sm:p-4 rounded-[12px] border border-[#E2E2E2] shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between`}
+      >
         <form onSubmit={handleSearchSubmit} className="relative flex-1">
-          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-[#545454] absolute left-3.5 top-3" />
           <input
             type="text"
             placeholder="Search by report code, landmark, title..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-10 pl-10 pr-3 rounded-[12px] border border-[#E2E8F0] text-xs text-[#0F172A] bg-white focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#EFF6FF] transition-all"
+            className="w-full h-10 pl-10 pr-3 rounded-[8px] border border-[#E2E2E2] text-xs text-[#000000] bg-white focus:outline-none focus:border-[#000000] transition-colors"
           />
         </form>
 
@@ -187,7 +210,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-10 px-3 rounded-[12px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] cursor-pointer"
+            className="h-10 px-3 rounded-[8px] border border-[#E2E2E2] text-xs font-semibold bg-white text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
           >
             <option value="All">All Categories</option>
             {CATEGORIES.map((c) => (
@@ -201,7 +224,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="h-10 px-3 rounded-[12px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] cursor-pointer"
+            className="h-10 px-3 rounded-[8px] border border-[#E2E2E2] text-xs font-semibold bg-white text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
           >
             <option value="All">All Statuses</option>
             {STATUSES.map((s) => (
@@ -215,7 +238,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
           <select
             value={selectedSeverity}
             onChange={(e) => setSelectedSeverity(e.target.value)}
-            className="h-10 px-3 rounded-[12px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A] focus:outline-none focus:border-[#1D4ED8] cursor-pointer"
+            className="h-10 px-3 rounded-[8px] border border-[#E2E2E2] text-xs font-semibold bg-white text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
           >
             <option value="All">All Severities</option>
             {SEVERITIES.map((sev) => (
@@ -227,7 +250,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
 
           <button
             onClick={fetchReports}
-            className="h-10 px-3 rounded-[12px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A] text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+            className="h-10 px-3 rounded-[8px] border border-[#E2E2E2] bg-white hover:bg-[#F3F3F3] text-[#545454] hover:text-[#000000] text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
             title="Refresh issues"
             aria-label="Refresh issues"
           >
@@ -241,7 +264,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div
             style={{ height: mapAreaHeight }}
-            className="lg:col-span-7 sticky top-32 z-10"
+            className="lg:col-span-7 sticky top-36 z-10 rounded-[12px] overflow-hidden border border-[#E2E2E2]"
           >
             <MapView
               reports={reports}
@@ -260,12 +283,12 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             style={{ maxHeight: mapAreaHeight }}
             className="lg:col-span-5 space-y-3.5 overflow-y-auto pr-1"
           >
-            <div className="flex items-center justify-between text-xs text-[#64748B] font-semibold px-1">
+            <div className="flex items-center justify-between text-xs text-[#545454] font-semibold px-1">
               <span>Showing {reports.length} reports</span>
               {selectedReport && (
                 <button
                   onClick={() => setSelectedReport(null)}
-                  className="text-[#1D4ED8] hover:underline cursor-pointer"
+                  className="text-[#276EF1] hover:underline cursor-pointer"
                 >
                   Clear Selection
                 </button>
@@ -275,8 +298,8 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)
             ) : reports.length === 0 ? (
-              <div className="bg-white p-8 rounded-[16px] border border-[#E2E8F0] text-center text-[#64748B] text-xs space-y-1">
-                <p className="font-semibold text-[#0F172A]">No civic issues match your current filters.</p>
+              <div className="bg-white p-8 rounded-[12px] border border-[#E2E2E2] text-center text-[#545454] text-xs space-y-1">
+                <p className="font-semibold text-[#000000]">No civic issues match your current filters.</p>
                 <p>Try resetting categories, statuses, or search terms.</p>
               </div>
             ) : (
@@ -292,7 +315,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-xs text-[#64748B]">
+              <div className="flex items-center justify-between pt-2 border-t border-[#E2E2E2] text-xs text-[#545454]">
                 <span>
                   Page {currentPage} of {totalPages}
                 </span>
@@ -300,14 +323,14 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
                   <button
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="p-1.5 rounded-[8px] border border-[#E2E8F0] disabled:opacity-40 hover:bg-[#F8FAFC] cursor-pointer"
+                    className="p-1.5 rounded-[8px] border border-[#E2E2E2] disabled:opacity-40 hover:bg-[#F3F3F3] cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="p-1.5 rounded-[8px] border border-[#E2E8F0] disabled:opacity-40 hover:bg-[#F8FAFC] cursor-pointer"
+                    className="p-1.5 rounded-[8px] border border-[#E2E2E2] disabled:opacity-40 hover:bg-[#F3F3F3] cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -319,7 +342,10 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
       )}
 
       {viewMode === 'map' && (
-        <div style={{ height: mapAreaHeight }} className="w-full rounded-[16px] overflow-hidden border border-[#E2E8F0] shadow-sm relative">
+        <div
+          style={{ height: mapAreaHeight }}
+          className="w-full rounded-[12px] overflow-hidden border border-[#E2E2E2] shadow-xs relative"
+        >
           <MapView
             reports={reports}
             center={CITY_CENTER}
@@ -335,7 +361,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
 
       {viewMode === 'list' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-[#64748B] font-semibold">
+          <div className="flex items-center justify-between text-xs text-[#545454] font-semibold">
             <span>Showing {reports.length} reports</span>
           </div>
 
@@ -343,7 +369,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
             {loading ? (
               Array.from({ length: 8 }).map((_, i) => <CardSkeleton key={i} />)
             ) : reports.length === 0 ? (
-              <div className="col-span-full bg-white p-12 rounded-[16px] border border-[#E2E8F0] text-center text-[#64748B] text-xs">
+              <div className="col-span-full bg-white p-12 rounded-[12px] border border-[#E2E2E2] text-center text-[#545454] text-xs">
                 No civic issues match your current filters.
               </div>
             ) : (
@@ -359,11 +385,11 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-4 text-xs text-[#64748B]">
+            <div className="flex items-center justify-center gap-3 pt-4 text-xs text-[#545454]">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] disabled:opacity-40 hover:bg-[#F8FAFC] cursor-pointer"
+                className="px-3 py-1.5 rounded-[8px] border border-[#E2E2E2] disabled:opacity-40 hover:bg-[#F3F3F3] cursor-pointer"
               >
                 Previous
               </button>
@@ -373,7 +399,7 @@ const ExploreMapPage = ({ isDashboard: isDashboardProp = false }) => {
               <button
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] disabled:opacity-40 hover:bg-[#F8FAFC] cursor-pointer"
+                className="px-3 py-1.5 rounded-[8px] border border-[#E2E2E2] disabled:opacity-40 hover:bg-[#F3F3F3] cursor-pointer"
               >
                 Next
               </button>
