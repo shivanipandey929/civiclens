@@ -46,6 +46,16 @@ export const seedDatabase = async () => {
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'
     });
 
+    const citizenUser3 = await User.create({
+      name: 'Priya Sharma',
+      email: 'priya.sharma@civiclens.org',
+      password: 'Citizen@123',
+      role: 'citizen',
+      phone: '+91 98200 33445',
+      isVerified: true,
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
+    });
+
     const adminUser = await User.create({
       name: 'Marcus Vance',
       email: 'admin@civiclens.org',
@@ -66,10 +76,12 @@ export const seedDatabase = async () => {
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150'
     });
 
-    console.log('Demo users created:');
-    console.log('  Citizen: citizen@civiclens.org / Citizen@123');
-    console.log('  Admin:   admin@civiclens.org / Admin@123');
-    console.log('  Field:   field@civiclens.org / Field@123');
+    console.log('Demo and sample users created:');
+    console.log('  Demo Citizen:       citizen@civiclens.org / Citizen@123');
+    console.log('  Demo Admin:         admin@civiclens.org / Admin@123');
+    console.log('  Demo Field Officer: field@civiclens.org / Field@123');
+    console.log('  Extra Citizen 1:    david.chen@civiclens.org / Citizen@123');
+    console.log('  Extra Citizen 2:    priya.sharma@civiclens.org / Citizen@123');
 
     // 30 Realistic Reports in Mumbai
     const mumbaiReports = [
