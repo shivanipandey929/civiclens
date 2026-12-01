@@ -5,12 +5,19 @@ const getBaseURL = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
   }
-  // In browser, default to backend server port 5000
   if (typeof window !== 'undefined') {
     return 'http://localhost:5000';
   }
   return '';
 };
+
+const AUTH_PUBLIC_ENDPOINTS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/auth/verify-email'
+];
 
 const api = axios.create({
   baseURL: getBaseURL(),
@@ -36,7 +43,6 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // If server is not running or connection refused
     if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
       error.customMessage =
         'Cannot reach the CivicLens API server at port 5000. Please ensure the backend is running with npm run dev.';
@@ -46,11 +52,22 @@ api.interceptors.response.use(
       error.customMessage = error.response.data.message;
     }
 
-    if (error.response?.status === 401) {
-      if (localStorage.getItem('civiclens_token')) {
-        console.warn('Session expired or unauthorized. Clearing credentials.');
+    // Only treat 401 as session expiry / unauthorized (never clear session on 500 or network errors)
+    const requestUrl = error.config?.url || '';
+    const isPublicAuthRequest = AUTH_PUBLIC_ENDPOINTS.some((ep) => requestUrl.includes(ep));
+
+    if (error.response?.status === 401 && !isPublicAuthRequest) {
+      const hadToken = Boolean(localStorage.getItem('civiclens_token'));
+      if (hadToken) {
+        localStorage.removeItem('civiclens_token');
+        window.dispatchEvent(
+          new CustomEvent('civiclens:session-expired', {
+            detail: { isInitialCheck: requestUrl.includes('/api/auth/me') }
+          })
+        );
       }
     }
+
     return Promise.reject(error);
   }
 );

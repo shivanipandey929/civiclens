@@ -122,8 +122,14 @@ export const updateReport = async (req, res, next) => {
       if (status === 'Resolved') {
         report.resolvedAt = new Date();
         if (resolutionNotes) report.resolutionNotes = resolutionNotes;
-        if (resolutionImageUrl) report.resolutionImageUrl = resolutionImageUrl;
+        if (req.file) {
+          report.resolutionImageUrl = `/uploads/${req.file.filename}`;
+        } else if (resolutionImageUrl) {
+          report.resolutionImageUrl = resolutionImageUrl;
+        }
       }
+    } else if (req.file) {
+      report.resolutionImageUrl = `/uploads/${req.file.filename}`;
     }
 
     // Update severity and recalculate priority score

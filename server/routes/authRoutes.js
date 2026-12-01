@@ -8,7 +8,9 @@ import {
   resetPassword,
   getMe,
   updateProfile,
-  changePassword
+  changePassword,
+  sendPhoneOtp,
+  verifyPhoneOtp
 } from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 
@@ -26,5 +28,7 @@ router.post('/reset-password', resetPassword);
 router.get('/me', protect, getMe);
 router.patch('/profile', protect, updateProfile);
 router.patch('/change-password', protect, changePassword);
+router.post('/send-phone-otp', protect, sendPhoneOtp);
+router.post('/verify-phone-otp', protect, verifyPhoneOtp);
 
 export default router;

@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import api from '../services/api';
 import { useAlert } from '../context/AlertContext';
-import { Mail, MapPin, Clock, Send, CheckCircle2 } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Mail, Info, Send, CheckCircle2 } from 'lucide-react';
+import { Button, Card } from '../components/ui';
 
 const ContactPage = () => {
   const { showAlert } = useAlert();
-
-  useEffect(() => {
-    document.title = 'Contact | CivicLens';
-  }, []);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -23,7 +19,7 @@ const ContactPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      showAlert('Please fill in all required inquiry fields.', 'error');
+      showAlert('Please fill in your name, email, and message.', 'error');
       return;
     }
 
@@ -32,88 +28,83 @@ const ContactPage = () => {
       const res = await api.post('/api/contact', formData);
       if (res.data?.success) {
         setSubmittedRef(res.data.referenceId);
-        showAlert('Inquiry submitted successfully! Reference: ' + res.data.referenceId, 'success');
+        showAlert(`Message saved. Reference: ${res.data.referenceId}`, 'success');
         setFormData({ name: '', email: '', subject: '', message: '' });
       }
     } catch (err) {
-      showAlert(err.response?.data?.message || 'Could not dispatch message. Please try again.', 'error');
+      showAlert(err.response?.data?.message || 'Could not send message. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#000000] py-12 px-4 sm:px-6 lg:px-8 space-y-12 max-w-7xl mx-auto">
-      {/* 48px Clean Header without colored band */}
-      <div className="space-y-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#545454]">
-          Municipal Operations Desk
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#000000] leading-none">
-          Contact Operations
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#000000] dark:text-[#FFFFFF] tracking-tight">
+          Contact CivicLens
         </h1>
-        <p className="text-sm sm:text-base text-[#545454] max-w-2xl leading-relaxed">
-          Questions regarding ward coverage, reporting SLAs, or municipal platform integration.
+        <p className="text-sm text-[#545454] dark:text-[#A3A3A3] mt-1">
+          Send questions, feedback, or bug reports to the project team.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Contact Details Card */}
-        <div className="lg:col-span-5 bg-white p-6 sm:p-8 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <Card className="lg:col-span-5 p-6 space-y-5">
           <div>
-            <h2 className="text-lg font-bold text-[#000000]">
-              Operations & Governance
+            <h2 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">
+              Project Information
             </h2>
-            <p className="text-xs text-[#545454] mt-1">
-              Reach out to the technical team or municipal liaison officers.
+            <p className="text-xs text-[#545454] dark:text-[#A3A3A3] mt-1">
+              CivicLens is an independent civic tech project.
             </p>
           </div>
 
-          <div className="space-y-4 text-xs">
-            <div className="flex items-start gap-3 p-3.5 rounded-[8px] bg-[#F3F3F3] border border-[#E2E2E2]">
-              <MapPin className="w-5 h-5 text-[#000000] shrink-0 mt-0.5" />
+          <div className="space-y-3 text-xs">
+            <div className="flex items-start gap-3 p-3.5 rounded-[8px] bg-[#F6F6F6] dark:bg-[#1C1C1C] border border-[#E2E2E2] dark:border-[#262626]">
+              <Info className="w-5 h-5 text-[#000000] dark:text-[#FFFFFF] shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-bold text-[#000000]">Operational Center</h4>
-                <p className="text-[#545454] mt-0.5">
-                  Municipal Corporation Greater Mumbai (MCGM) Civic Technology Liaison, Fort, Mumbai 400001
+                <h3 className="font-bold text-[#000000] dark:text-[#FFFFFF] text-xs">
+                  Independent Platform
+                </h3>
+                <p className="text-[#545454] dark:text-[#A3A3A3] mt-0.5 leading-relaxed">
+                  CivicLens is an independent civic tech project and is not affiliated with any government agency or municipal authority.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 p-3.5 rounded-[8px] bg-[#F3F3F3] border border-[#E2E2E2]">
-              <Mail className="w-5 h-5 text-[#000000] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 rounded-[8px] bg-[#F6F6F6] dark:bg-[#1C1C1C] border border-[#E2E2E2] dark:border-[#262626]">
+              <Mail className="w-5 h-5 text-[#000000] dark:text-[#FFFFFF] shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-bold text-[#000000]">General Inquiries</h4>
-                <p className="text-[#545454] mt-0.5 font-mono">desk@civiclens.org</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-3.5 rounded-[8px] bg-[#F3F3F3] border border-[#E2E2E2]">
-              <Clock className="w-5 h-5 text-[#000000] shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-bold text-[#000000]">Operations Hours</h4>
-                <p className="text-[#545454] mt-0.5">Monday to Saturday: 08:00 – 20:00 IST</p>
+                <h3 className="font-bold text-[#000000] dark:text-[#FFFFFF] text-xs">
+                  Email
+                </h3>
+                <a
+                  href="mailto:contact@civiclens.org"
+                  className="text-[#276EF1] hover:underline font-mono mt-0.5 inline-block"
+                >
+                  contact@civiclens.org
+                </a>
               </div>
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Inquiry Form Card */}
-        <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-[12px] border border-[#E2E2E2] shadow-xs space-y-6">
+        <Card className="lg:col-span-7 p-6 space-y-5">
           <div>
-            <h2 className="text-lg font-bold text-[#000000]">
-              Send an Operational Inquiry
+            <h2 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">
+              Send a Message
             </h2>
-            <p className="text-xs text-[#545454] mt-1">
-              All inquiries receive an automated tracking ticket and email response.
+            <p className="text-xs text-[#545454] dark:text-[#A3A3A3] mt-1">
+              Your message is saved and given a tracking reference number.
             </p>
           </div>
 
           {submittedRef && (
-            <div className="p-4 rounded-[8px] bg-[#DFF5E8] border border-[#05944F]/30 text-[#05944F] text-xs flex items-center gap-2">
+            <div className="p-4 rounded-[8px] bg-[#DFF5E8] text-[#05944F] text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
-                Inquiry received! Your reference tracking code is <strong>{submittedRef}</strong>.
+                Message received. Your reference number is <strong>{submittedRef}</strong>.
               </span>
             </div>
           )}
@@ -121,72 +112,73 @@ const ContactPage = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#000000] mb-1.5">
+                <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5">
                   Full Name
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Priya Sharma"
+                  placeholder="Your name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full h-11 px-3 text-xs rounded-[8px] border border-[#E2E2E2] bg-white text-[#000000] focus:outline-none focus:border-[#000000]"
+                  className="w-full h-11 px-3.5 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#000000] mb-1.5">
+                <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5">
                   Email Address
                 </label>
                 <input
                   type="email"
                   required
-                  placeholder="name@domain.com"
+                  placeholder="name@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full h-11 px-3 text-xs rounded-[8px] border border-[#E2E2E2] bg-white text-[#000000] focus:outline-none focus:border-[#000000]"
+                  className="w-full h-11 px-3.5 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#000000] mb-1.5">
+              <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5">
                 Subject
               </label>
               <input
                 type="text"
-                placeholder="Brief subject of inquiry..."
+                placeholder="Topic of your message"
                 value={formData.subject}
                 onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                className="w-full h-11 px-3 text-xs rounded-[8px] border border-[#E2E2E2] bg-white text-[#000000] focus:outline-none focus:border-[#000000]"
+                className="w-full h-11 px-3.5 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#000000] mb-1.5">
-                Message Content
+              <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5">
+                Message
               </label>
               <textarea
-                rows={5}
+                rows={4}
                 required
-                placeholder="Provide detailed description of your question or municipal coordination request..."
+                placeholder="Write your question or feedback..."
                 value={formData.message}
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                className="w-full p-3 text-xs rounded-[8px] border border-[#E2E2E2] bg-white text-[#000000] focus:outline-none focus:border-[#000000] resize-y"
+                className="w-full p-3.5 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000] resize-y"
               />
             </div>
 
             <Button
+              type="submit"
               variant="primary"
               size="md"
-              type="submit"
               loading={loading}
               icon={Send}
+              className="w-full sm:w-auto"
             >
-              Submit Inquiry
+              Send Message
             </Button>
           </form>
-        </div>
+        </Card>
       </div>
     </div>
   );

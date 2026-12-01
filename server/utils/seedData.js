@@ -6,13 +6,13 @@ import Comment from '../models/Comment.js';
 import { calculatePriorityScore } from './priorityCalculator.js';
 
 const SAMPLE_IMAGES = {
-  pothole1: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80',
-  pothole2: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800&auto=format&fit=crop&q=80',
-  garbage1: 'https://images.unsplash.com/photo-1605600659908-0ef719419d41?w=800&auto=format&fit=crop&q=80',
-  garbage2: 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=800&auto=format&fit=crop&q=80',
-  streetlight: 'https://images.unsplash.com/photo-1508873696983-2df5703bc2e0?w=800&auto=format&fit=crop&q=80',
-  waterLeak: 'https://images.unsplash.com/photo-1585697334796-7c603db0248c?w=800&auto=format&fit=crop&q=80',
-  drainage: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f8?w=800&auto=format&fit=crop&q=80'
+  pothole1: '/images/issues/potholes.jpg',
+  pothole2: '/images/issues/potholes.jpg',
+  garbage1: '/images/issues/garbage.jpg',
+  garbage2: '/images/issues/garbage.jpg',
+  streetlight: '/images/issues/streetlights.jpg',
+  waterLeak: '/images/issues/water-leakage.jpg',
+  drainage: '/images/issues/drainage.jpg'
 };
 
 export const seedDatabase = async () => {
@@ -655,6 +655,19 @@ export const seedDatabase = async () => {
 
 export const autoSeedIfEmpty = async () => {
   try {
+    // Purge any stale reports outside Mumbai bounds (lat 18.89-19.27, lng 72.77-72.99)
+    const purgeResult = await Report.deleteMany({
+      $or: [
+        { 'location.coordinates.1': { $lt: 18.89 } },
+        { 'location.coordinates.1': { $gt: 19.27 } },
+        { 'location.coordinates.0': { $lt: 72.77 } },
+        { 'location.coordinates.0': { $gt: 72.99 } }
+      ]
+    });
+    if (purgeResult.deletedCount > 0) {
+      console.log(`Purged ${purgeResult.deletedCount} out-of-bounds report(s) outside Mumbai.`);
+    }
+
     const reportCount = await Report.countDocuments();
     if (reportCount === 0) {
       console.log('Empty database detected. Running automatic demo seeder...');

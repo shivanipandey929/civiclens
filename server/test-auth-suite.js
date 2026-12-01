@@ -42,15 +42,15 @@ async function runAuthSuite() {
     });
   };
 
-  // Wait for server ready
+  // Wait for server & DB ready
   console.log('⏳ Waiting for server database connection...');
   let ready = false;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 20; i++) {
     try {
       const ping = await request('GET', '/api/health');
-      if (ping.status === 200) {
+      if (ping.status === 200 && ping.data?.db === 'connected') {
         ready = true;
-        console.log('✅ Server online!');
+        console.log('✅ Server online & DB connected!');
         break;
       }
     } catch (e) {}
@@ -68,7 +68,7 @@ async function runAuthSuite() {
     let userAuthToken = '';
     let resetToken = '';
 
-    // 1. Register new user (auto-verified and issued token when SMTP is unconfigured / in dev mode)
+    // 1. Register new user -> returns devVerificationToken & requiresVerification
     console.log('1️⃣ Testing POST /api/auth/register...');
     const regRes = await request('POST', '/api/auth/register', {
       name: 'Alexander Wright',
@@ -78,21 +78,45 @@ async function runAuthSuite() {
     });
     console.log(`   Status: ${regRes.status}, Message: ${regRes.data?.message}`);
     if (regRes.status !== 201) throw new Error('Registration failed: ' + regRes.data?.message);
-    if (!regRes.data?.token) throw new Error('Registration did not return auth token for auto-login!');
-    userAuthToken = regRes.data.token;
-    console.log(`   ✅ Auto-login token captured successfully: ${userAuthToken.substring(0, 16)}...`);
+    if (!regRes.data?.devVerificationToken) {
+      throw new Error('Registration did not return devVerificationToken in dev mode!');
+    }
+    const verificationToken = regRes.data.devVerificationToken;
+    console.log('   ✅ Dev verification token captured.');
 
-    // 2. Direct login without email barrier
-    console.log('2️⃣ Testing POST /api/auth/login directly...');
+    // 1b. Unverified login must return 403 with { requiresVerification: true }
+    console.log('1️⃣b Testing 403 requiresVerification on unverified login...');
+    const blockedLogin = await request('POST', '/api/auth/login', {
+      email: testEmail,
+      password: testPassword
+    });
+    if (blockedLogin.status !== 403 || !blockedLogin.data?.requiresVerification) {
+      throw new Error(`Expected 403 requiresVerification, got ${blockedLogin.status}`);
+    }
+    console.log('   ✅ Unverified user properly blocked with 403 { requiresVerification: true }.');
+
+    // 1c. Verify email with token
+    console.log('1️⃣c Testing POST /api/auth/verify-email...');
+    const verifyRes = await request('POST', '/api/auth/verify-email', {
+      token: verificationToken
+    });
+    if (verifyRes.status !== 200 || !verifyRes.data?.token) {
+      throw new Error('Email verification failed: ' + verifyRes.data?.message);
+    }
+    userAuthToken = verifyRes.data.token;
+    console.log(`   ✅ Verified & token captured: ${userAuthToken.substring(0, 16)}...`);
+
+    // 2. Direct login after verification
+    console.log('2️⃣ Testing POST /api/auth/login after verification...');
     const loginRes = await request('POST', '/api/auth/login', {
       email: testEmail,
       password: testPassword
     });
     console.log(`   Status: ${loginRes.status}, User: ${loginRes.data?.user?.name}`);
     if (loginRes.status !== 200 || !loginRes.data?.token) {
-      throw new Error('Direct login failed: ' + loginRes.data?.message);
+      throw new Error('Verified login failed: ' + loginRes.data?.message);
     }
-    console.log('   ✅ Direct authentication verified successfully.');
+    console.log('   ✅ Verified authentication succeeded.');
 
     // 3. Test Profile access with token
     console.log('3️⃣ Testing GET /api/auth/me...');

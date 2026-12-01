@@ -24,7 +24,16 @@ let serverProcess = null;
 async function checkServerRunning() {
   return new Promise((resolve) => {
     const req = http.get(`${BASE_URL}/api/health`, (res) => {
-      resolve(res.statusCode === 200);
+      let body = '';
+      res.on('data', (c) => (body += c));
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(body);
+          resolve(res.statusCode === 200 && parsed.db === 'connected');
+        } catch {
+          resolve(false);
+        }
+      });
     });
     req.on('error', () => resolve(false));
     req.setTimeout(1500, () => {
@@ -152,9 +161,41 @@ async function runSmokeTests() {
       if (!adminToken) throw new Error('Token missing');
     });
 
-    // 4. Create report
+    // 3b. Verify /api/auth/me session restoration (simulating reload)
+    await testCase('GET /api/auth/me (Session Restore)', async () => {
+      const res = await fetch(`${BASE_URL}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${citizenToken}` }
+      });
+      if (res.status !== 200) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
+      if (!data.success || data.user?.email !== 'citizen@civiclens.org') {
+        throw new Error('Unexpected /auth/me user payload');
+      }
+    });
+
+    // 4. Reject out-of-bounds report & create valid Mumbai report
+    await testCase('POST /api/reports (Reject outside Mumbai)', async () => {
+      const res = await fetch(`${BASE_URL}/api/reports`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${citizenToken}`
+        },
+        body: JSON.stringify({
+          title: 'Out of bounds test',
+          description: 'Should reject Delhi coordinates outside Mumbai coverage.',
+          category: 'Other',
+          severity: 'Low',
+          latitude: 28.6304,
+          longitude: 77.2177,
+          addressLabel: 'Connaught Place, Delhi'
+        })
+      });
+      if (res.status !== 400) throw new Error(`Expected 400, got ${res.status}`);
+    });
+
     let createdReportId = null;
-    await testCase('POST /api/reports (Create Report)', async () => {
+    await testCase('POST /api/reports (Create Mumbai Report)', async () => {
       const res = await fetch(`${BASE_URL}/api/reports`, {
         method: 'POST',
         headers: {
@@ -198,6 +239,36 @@ async function runSmokeTests() {
       }
     });
 
+    // 6b. Vote ("Me too")
+    await testCase('POST /api/reports/:id/upvote (Vote)', async () => {
+      const res = await fetch(`${BASE_URL}/api/reports/${createdReportId}/upvote`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${citizenToken}` }
+      });
+      if (res.status !== 200) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
+      if (!data.success || typeof data.upvoteCount !== 'number') {
+        throw new Error('Invalid upvote response');
+      }
+    });
+
+    // 6c. Add Comment
+    await testCase('POST /api/reports/:id/comments (Comment)', async () => {
+      const res = await fetch(`${BASE_URL}/api/reports/${createdReportId}/comments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${citizenToken}`
+        },
+        body: JSON.stringify({ text: 'Smoke test corroboration comment.' })
+      });
+      if (res.status !== 201) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
+      if (!data.success || !data.comment?._id) {
+        throw new Error('Comment not created');
+      }
+    });
+
     // 7. Admin status update
     await testCase('PATCH /api/admin/reports/:id (Status Update)', async () => {
       const targetId = createdReportId;
@@ -220,6 +291,21 @@ async function runSmokeTests() {
       const data = await res.json();
       if (data.report?.status !== 'In Progress') {
         throw new Error(`Report status is ${data.report?.status}`);
+      }
+    });
+
+    // 8. Verify notification created for citizen
+    await testCase('GET /api/notifications (Notification Created)', async () => {
+      const res = await fetch(`${BASE_URL}/api/notifications`, {
+        headers: { Authorization: `Bearer ${citizenToken}` }
+      });
+      if (res.status !== 200) throw new Error(`Status ${res.status}`);
+      const data = await res.json();
+      const matched = (data.notifications || []).some(
+        (n) => (n.report?._id || n.report) === createdReportId && n.title?.includes('In Progress')
+      );
+      if (!matched) {
+        throw new Error('Status update notification not found for citizen');
       }
     });
 

@@ -136,7 +136,7 @@ export const Stepper = ({ steps = [], currentStep = 1, onStepClick }) => {
                     {step.title}
                   </p>
                   {step.subtitle && (
-                    <p className="text-[11px] text-[#545454]">{step.subtitle}</p>
+                    <p className="text-xs text-[#545454]">{step.subtitle}</p>
                   )}
                 </div>
               </div>

@@ -3,17 +3,25 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useAlert } from '../context/AlertContext';
+import { CardSkeleton } from '../components/LoadingSkeleton';
 import {
   Wrench,
-  CheckCircle2,
-  Clock,
   MapPin,
   RefreshCw,
-  ArrowRight,
   ExternalLink,
+  Camera,
   X
 } from 'lucide-react';
 import { Button, Drawer, Badge, Card, EmptyState } from '../components/ui';
+
+const resolveImageSrc = (url) => {
+  if (!url) return '';
+  if (url.startsWith('/uploads/')) {
+    const base = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    return `${base}${url}`;
+  }
+  return url;
+};
 
 const FieldDashboard = () => {
   const { user } = useAuth();
@@ -22,12 +30,12 @@ const FieldDashboard = () => {
   const [assignedReports, setAssignedReports] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Bottom Sheet / Action Drawer state
   const [selectedCase, setSelectedCase] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [newStatus, setNewStatus] = useState('In Progress');
   const [completionNotes, setCompletionNotes] = useState('');
-  const [completionPhoto, setCompletionPhoto] = useState('');
+  const [completionPhotoFile, setCompletionPhotoFile] = useState(null);
+  const [completionPhotoPreview, setCompletionPhotoPreview] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
 
   const fetchFieldTasks = async () => {
@@ -42,7 +50,7 @@ const FieldDashboard = () => {
             r.assignedTo?.name?.toLowerCase().includes('carlos') ||
             r.assignedTo?.name?.toLowerCase().includes(user?.name?.toLowerCase() || '')
         );
-        setAssignedReports(activeTasks.length > 0 ? activeTasks : res.data.reports.slice(0, 5));
+        setAssignedReports(activeTasks.length > 0 ? activeTasks : res.data.reports.slice(0, 6));
       }
     } catch (err) {
       console.warn('Field tasks fetch error:', err);
@@ -60,29 +68,52 @@ const FieldDashboard = () => {
     setSelectedCase(report);
     setNewStatus(report.status === 'Verified' ? 'In Progress' : 'Resolved');
     setCompletionNotes('');
-    setCompletionPhoto('');
+    setCompletionPhotoFile(null);
+    setCompletionPhotoPreview('');
     setDrawerOpen(true);
+  };
+
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showAlert('Please upload a valid image (JPEG, PNG, WebP).', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showAlert('Image must be smaller than 5MB.', 'error');
+      return;
+    }
+    setCompletionPhotoFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setCompletionPhotoPreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
   const handleCompleteUpdate = async (e) => {
     e.preventDefault();
     if (!completionNotes.trim()) {
-      showAlert('Please enter an on-site field observation note.', 'error');
+      showAlert('Please enter an on-site observation note.', 'error');
       return;
     }
 
     setIsUpdating(true);
     try {
-      const res = await api.patch(`/api/admin/reports/${selectedCase._id}`, {
-        status: newStatus,
-        statusNote: completionNotes,
-        resolutionNotes: completionNotes,
-        resolutionImageUrl: completionPhoto,
-        visibility: 'public'
+      const formData = new FormData();
+      formData.append('status', newStatus);
+      formData.append('statusNote', completionNotes.trim());
+      formData.append('resolutionNotes', completionNotes.trim());
+      formData.append('visibility', 'public');
+      if (completionPhotoFile) {
+        formData.append('resolutionImage', completionPhotoFile);
+      }
+
+      const res = await api.patch(`/api/admin/reports/${selectedCase._id}`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
 
       if (res.data?.success) {
-        showAlert('Field status updated on live tracking timeline!', 'success');
+        showAlert('Field status updated on timeline.', 'success');
         setDrawerOpen(false);
         setSelectedCase(null);
         fetchFieldTasks();
@@ -96,120 +127,113 @@ const FieldDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Field Ops Banner */}
-      <Card className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
-            <span>Municipal Field Crew</span>
-            <span>•</span>
-            <span className="text-[#16A34A] font-medium">On-Duty</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
-            Field Operations Queue
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#000000] dark:text-[#FFFFFF] tracking-tight">
+            My Field Jobs
           </h1>
-          <p className="text-xs sm:text-sm text-[#64748B] max-w-xl">
-            Receive assigned work orders, update repair progress on-site, and log resolution proof.
+          <p className="text-sm text-[#545454] dark:text-[#A3A3A3] mt-1">
+            Update assigned repairs on-site and attach completion proof photos.
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="md"
-          icon={RefreshCw}
-          onClick={fetchFieldTasks}
-        >
+        <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchFieldTasks}>
           Refresh Queue
         </Button>
-      </Card>
+      </div>
 
       {/* KPI Counters */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <Card className="p-4">
-          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="p-5">
+          <span className="text-xs font-bold text-[#545454] uppercase tracking-wider">
             Assigned Tasks
           </span>
-          <div className="text-2xl font-bold text-[#0F172A] mt-1.5">
+          <div className="text-2xl font-bold text-[#000000] dark:text-[#FFFFFF] mt-1.5">
             {assignedReports.length}
           </div>
-          <p className="text-[11px] text-[#64748B] mt-0.5">Assigned to your unit</p>
+          <p className="text-xs text-[#545454] mt-0.5">Active in your queue</p>
         </Card>
 
-        <Card className="p-4">
-          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+        <Card className="p-5">
+          <span className="text-xs font-bold text-[#545454] uppercase tracking-wider">
             In Progress
           </span>
-          <div className="text-2xl font-bold text-[#D97706] mt-1.5">
+          <div className="text-2xl font-bold text-[#B76E00] mt-1.5">
             {assignedReports.filter((r) => r.status === 'In Progress').length}
           </div>
-          <p className="text-[11px] text-[#64748B] mt-0.5">Active on-site repair</p>
+          <p className="text-xs text-[#545454] mt-0.5">Work underway</p>
         </Card>
 
-        <Card className="p-4">
-          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-            Ready for Verification
+        <Card className="p-5">
+          <span className="text-xs font-bold text-[#545454] uppercase tracking-wider">
+            Verified &amp; Ready
           </span>
-          <div className="text-2xl font-bold text-[#2563EB] mt-1.5">
+          <div className="text-2xl font-bold text-[#276EF1] mt-1.5">
             {assignedReports.filter((r) => r.status === 'Verified').length}
           </div>
-          <p className="text-[11px] text-[#64748B] mt-0.5">Pending crew arrival</p>
+          <p className="text-xs text-[#545454] mt-0.5">Awaiting crew dispatch</p>
         </Card>
       </div>
 
       {/* Assigned Job Cards */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#0F172A]">Assigned Job Orders</h2>
-          <span className="text-xs text-[#64748B]">{assignedReports.length} order(s)</span>
+          <h2 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">
+            Assigned Work Orders
+          </h2>
+          <span className="text-xs text-[#545454]">{assignedReports.length} job(s)</span>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-xs text-[#64748B]">Loading field assignments...</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <CardSkeleton key={i} />
+            ))}
+          </div>
         ) : assignedReports.length === 0 ? (
           <EmptyState
             icon={Wrench}
             title="No pending assignments"
-            description="All scheduled field repair orders have been completed. Great work!"
+            description="All scheduled field repair orders have been completed."
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {assignedReports.map((report) => (
-              <Card key={report._id} className="p-5 flex flex-col justify-between space-y-4">
+              <Card key={report._id} hover className="p-5 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#1D4ED8]">
+                    <span className="font-mono text-xs font-bold text-[#276EF1]">
                       {report.reportCode}
                     </span>
-                    <Badge variant={report.status} size="sm">{report.status}</Badge>
+                    <Badge variant={report.status} size="sm">
+                      {report.status}
+                    </Badge>
                   </div>
 
-                  <h3 className="text-sm font-bold text-[#0F172A] line-clamp-1">
+                  <h3 className="text-sm font-bold text-[#000000] dark:text-[#FFFFFF] line-clamp-1">
                     {report.title}
                   </h3>
 
-                  <p className="text-xs text-[#64748B] line-clamp-2">
+                  <p className="text-xs text-[#545454] dark:text-[#A3A3A3] line-clamp-2">
                     {report.description}
                   </p>
 
-                  <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                    <MapPin className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#545454]">
+                    <MapPin className="w-3.5 h-3.5 text-[#000000] dark:text-[#FFFFFF] shrink-0" />
                     <span className="truncate">{report.addressLabel}</span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#E2E2E2] dark:border-[#262626] flex items-center justify-between gap-2">
                   <Link
-                    to={`/app/reports/${report._id}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
+                    to={`/reports/${report._id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#276EF1] hover:underline"
                   >
-                    <span>View Report</span>
+                    <span>View report</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
 
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleOpenAction(report)}
-                  >
+                  <Button variant="primary" size="sm" onClick={() => handleOpenAction(report)}>
                     Update Status
                   </Button>
                 </div>
@@ -219,72 +243,113 @@ const FieldDashboard = () => {
         )}
       </div>
 
-      {/* Bottom Sheet / Action Drawer to update status & notes */}
+      {/* Action Sheet / Drawer */}
       <Drawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Field Crew Status Update"
+        title="Field Status Update"
         subtitle={selectedCase ? `${selectedCase.reportCode} • ${selectedCase.title}` : ''}
         width="max-w-md"
       >
         {selectedCase && (
           <form onSubmit={handleCompleteUpdate} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5 uppercase tracking-wider">
-                Action Status
+              <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5 uppercase tracking-wider">
+                New Status
               </label>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value)}
-                className="w-full h-11 px-3 text-xs rounded-[12px] border border-[#E2E8F0] bg-white text-[#0F172A] outline-none focus:border-[#1D4ED8]"
+                className="w-full h-11 px-3 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF]"
               >
-                <option value="In Progress">In Progress (Crews Mobilized On-Site)</option>
-                <option value="Resolved">Resolved (Repairs Verified Complete)</option>
+                <option value="In Progress">In Progress (Crew On-Site)</option>
+                <option value="Resolved">Resolved (Repair Completed)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5 uppercase tracking-wider">
-                On-Site Field Observation / Notes
+              <label className="block text-xs font-semibold text-[#000000] dark:text-[#FFFFFF] mb-1.5 uppercase tracking-wider">
+                Field Notes
               </label>
               <textarea
                 rows={3}
                 required
                 value={completionNotes}
                 onChange={(e) => setCompletionNotes(e.target.value)}
-                placeholder="E.g., Deployed asphalt cold-patch crew. Road surface leveled and compacted."
-                className="w-full p-3 text-xs rounded-[12px] border border-[#E2E8F0] outline-none focus:border-[#1D4ED8] resize-y text-[#0F172A]"
+                placeholder="Describe repair steps or site status..."
+                className="w-full p-3 text-xs rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] bg-white dark:bg-[#1C1C1C] text-[#000000] dark:text-[#FFFFFF] resize-y"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1.5 uppercase tracking-wider">
-                Completion Photo URL (Optional)
-              </label>
-              <input
-                type="url"
-                value={completionPhoto}
-                onChange={(e) => setCompletionPhoto(e.target.value)}
-                placeholder="https://... photo link of completed repair"
-                className="w-full h-11 px-3 text-xs rounded-[12px] border border-[#E2E8F0] outline-none focus:border-[#1D4ED8] text-[#0F172A]"
-              />
-            </div>
+            {/* Before & After Photo section when Resolving */}
+            {newStatus === 'Resolved' && (
+              <div className="space-y-3 p-3.5 rounded-[10px] bg-[#F6F6F6] dark:bg-[#1C1C1C] border border-[#E2E2E2] dark:border-[#262626]">
+                <span className="block text-xs font-bold text-[#000000] dark:text-[#FFFFFF]">
+                  Before &amp; After Proof
+                </span>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <span className="text-xs text-[#545454] block">Before (Reported)</span>
+                    <div className="h-24 rounded-[8px] bg-[#E2E2E2] dark:bg-[#262626] overflow-hidden flex items-center justify-center">
+                      {selectedCase.imageUrl ? (
+                        <img
+                          src={resolveImageSrc(selectedCase.imageUrl)}
+                          alt="Before repair"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs text-[#545454] px-2 text-center">No photo</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-xs text-[#545454] block">After (Resolved)</span>
+                    <div className="h-24 rounded-[8px] bg-white dark:bg-[#141414] border border-dashed border-[#E2E2E2] dark:border-[#333333] overflow-hidden flex items-center justify-center relative">
+                      {completionPhotoPreview ? (
+                        <>
+                          <img
+                            src={completionPhotoPreview}
+                            alt="After repair"
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCompletionPhotoFile(null);
+                              setCompletionPhotoPreview('');
+                            }}
+                            className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white cursor-pointer"
+                            aria-label="Remove after photo"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </>
+                      ) : (
+                        <label className="w-full h-full flex flex-col items-center justify-center gap-1 cursor-pointer text-xs text-[#276EF1] font-semibold">
+                          <Camera className="w-4 h-4" />
+                          <span>Upload photo</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePhotoFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="pt-2 flex items-center justify-end gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDrawerOpen(false)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => setDrawerOpen(false)}>
                 Cancel
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={isUpdating}
-                type="submit"
-              >
-                Post Update
+              <Button variant="primary" size="sm" loading={isUpdating} type="submit">
+                Save Update
               </Button>
             </div>
           </form>

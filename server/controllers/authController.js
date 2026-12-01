@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import User from '../models/User.js';
+import { getJwtSecret } from '../config/jwt.js';
 import {
   sendVerificationEmail,
   sendPasswordResetEmail,
@@ -9,12 +10,11 @@ import {
 
 // Helper to generate JWT Token
 const generateToken = (id) => {
-  return jwt.sign(
-    { id },
-    process.env.JWT_SECRET || 'civiclens_hackathon_super_secret_jwt_key_2026_xyz',
-    { expiresIn: '30d' }
-  );
+  return jwt.sign({ id }, getJwtSecret(), { expiresIn: '30d' });
 };
+
+const isSmtpConfigured = () =>
+  Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
 // @desc    Register a new user & dispatch verification email
 // @route   POST /api/auth/register
@@ -48,50 +48,37 @@ export const register = async (req, res, next) => {
 
     const userRole = ['citizen', 'admin', 'field'].includes(role) ? role : 'citizen';
 
-    const isSmtpConfigured = Boolean(
-      process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
-    );
-    // If SMTP is not configured, mark new accounts as verified automatically. Never block sign-in on email verification in dev/demo mode.
-    const autoVerify = !isSmtpConfigured || process.env.NODE_ENV !== 'production';
-
-    // Create user
+    // Create user as unverified so email verification flow works end to end
     const user = new User({
       name: name.trim(),
       email: normalizedEmail,
       phone: phone ? phone.trim() : '',
       password,
       role: userRole,
-      isVerified: autoVerify
+      isVerified: false
     });
 
-    let verificationRawToken = null;
-    let emailResult = { delivered: false };
+    const verificationRawToken = user.createEmailVerificationToken();
+    await user.save();
 
-    if (!autoVerify) {
-      verificationRawToken = user.createEmailVerificationToken();
-      await user.save();
-      emailResult = await sendVerificationEmail({
-        to: user.email,
-        name: user.name,
-        token: verificationRawToken
-      });
-    } else {
-      await user.save();
-    }
+    const emailResult = await sendVerificationEmail({
+      to: user.email,
+      name: user.name,
+      token: verificationRawToken
+    });
 
-    const token = generateToken(user._id);
+    const smtpReady = isSmtpConfigured();
 
     res.status(201).json({
       success: true,
-      message: autoVerify
-        ? 'Account registered successfully.'
-        : (emailResult.delivered
-          ? 'Account registered successfully. Please check your inbox and verify your email to activate your account.'
-          : `Account created. Verification email notice: ${emailResult.error}`),
-      token,
+      message: emailResult.delivered
+        ? 'Account registered successfully. Please check your inbox and verify your email to activate your account.'
+        : 'Account created! Use the verification link to activate your account.',
       emailDelivered: emailResult.delivered,
-      requiresVerification: !autoVerify,
-      devVerificationToken: verificationRawToken || undefined,
+      requiresVerification: true,
+      email: user.email,
+      devVerificationToken:
+        !smtpReady || process.env.NODE_ENV !== 'production' ? verificationRawToken : undefined,
       user: user.toSafeObject()
     });
   } catch (error) {
@@ -195,10 +182,10 @@ export const resendVerification = async (req, res, next) => {
       success: true,
       message: emailResult.delivered
         ? 'A new verification link has been sent to your email.'
-        : `Could not deliver verification email: ${emailResult.error}`,
+        : `Verification link generated. Use the verification token to activate your account.`,
       emailDelivered: emailResult.delivered,
       devVerificationToken:
-        process.env.NODE_ENV !== 'production' ? rawToken : undefined
+        !isSmtpConfigured() || process.env.NODE_ENV !== 'production' ? rawToken : undefined
     });
   } catch (error) {
     next(error);
@@ -241,22 +228,14 @@ export const login = async (req, res, next) => {
       });
     }
 
-    // Enforce email verification (exclude pre-seeded admin/field demo accounts if flagged verified)
-    const isSmtpConfigured = Boolean(
-      process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
-    );
+    // Enforce email verification (seeded demo accounts are pre-verified)
     if (!user.isVerified) {
-      if (!isSmtpConfigured || process.env.NODE_ENV !== 'production') {
-        user.isVerified = true;
-        await user.save();
-      } else {
-        return res.status(403).json({
-          success: false,
-          requiresVerification: true,
-          message: 'Please verify your email address before accessing CivicLens. Check your inbox or click resend.',
-          email: user.email
-        });
-      }
+      return res.status(403).json({
+        success: false,
+        requiresVerification: true,
+        message: 'Please verify your email address before signing in. Check your inbox or click Resend verification.',
+        email: user.email
+      });
     }
 
     const token = generateToken(user._id);
@@ -310,7 +289,7 @@ export const forgotPassword = async (req, res, next) => {
         : `Could not send reset email: ${emailResult.error}`,
       emailDelivered: emailResult.delivered,
       devResetToken:
-        process.env.NODE_ENV !== 'production' ? resetRawToken : undefined
+        !isSmtpConfigured() || process.env.NODE_ENV !== 'production' ? resetRawToken : undefined
     });
   } catch (error) {
     next(error);
@@ -461,6 +440,129 @@ export const changePassword = async (req, res, next) => {
     res.json({
       success: true,
       message: 'Password changed successfully.'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Send 6-digit SMS OTP to verify phone number (Twilio if configured, dev fallback otherwise)
+// @route   POST /api/auth/send-phone-otp
+// @access  Private
+export const sendPhoneOtp = async (req, res, next) => {
+  try {
+    const rawPhone = (req.body.phone || req.user.phone || '').trim();
+    const digitsOnly = rawPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 10-digit mobile number (e.g. +919876543210).'
+      });
+    }
+
+    const formattedPhone = rawPhone.startsWith('+')
+      ? rawPhone.replace(/\s+/g, '')
+      : `+91${digitsOnly.slice(-10)}`;
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    user.phone = formattedPhone;
+    user.isPhoneVerified = false;
+    const otp = user.createPhoneOtp();
+    await user.save();
+
+    const sid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const fromNumber = process.env.TWILIO_FROM_NUMBER?.trim();
+
+    let smsDelivered = false;
+    let smsError = null;
+
+    if (sid && authToken && fromNumber) {
+      try {
+        const body = new URLSearchParams({
+          To: formattedPhone,
+          From: fromNumber,
+          Body: `CivicLens Verification OTP: ${otp}. Valid for 10 minutes.`
+        });
+        const twilioRes = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Basic ${Buffer.from(`${sid}:${authToken}`).toString('base64')}`,
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: body.toString()
+          }
+        );
+        if (twilioRes.ok) {
+          smsDelivered = true;
+        } else {
+          const errBody = await twilioRes.text();
+          smsError = `Twilio SMS failed (${twilioRes.status}): ${errBody}`;
+        }
+      } catch (err) {
+        smsError = err.message;
+      }
+    } else {
+      console.log(`[SMS OTP Dev Mode] To: ${formattedPhone} | OTP: ${otp}`);
+    }
+
+    res.status(200).json({
+      success: true,
+      smsDelivered,
+      phone: formattedPhone,
+      message: smsDelivered
+        ? `A 6-digit OTP was sent via SMS to ${formattedPhone}.`
+        : 'Twilio SMS not configured in .env. Use the Dev Mode OTP shown below.',
+      smsNotice: smsError || undefined,
+      devOtp: !smsDelivered && process.env.NODE_ENV !== 'production' ? otp : undefined
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Verify 6-digit SMS OTP for user's phone number
+// @route   POST /api/auth/verify-phone-otp
+// @access  Private
+export const verifyPhoneOtp = async (req, res, next) => {
+  try {
+    const otp = (req.body.otp || '').trim();
+    if (!otp || otp.length !== 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter the 6-digit OTP.'
+      });
+    }
+
+    const hashedOtp = crypto.createHash('sha256').update(otp).digest('hex');
+    const user = await User.findOne({
+      _id: req.user._id,
+      phoneOtp: hashedOtp,
+      phoneOtpExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP. Please request a new OTP.'
+      });
+    }
+
+    user.isPhoneVerified = true;
+    user.phoneOtp = undefined;
+    user.phoneOtpExpires = undefined;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Mobile number verified successfully!',
+      user: user.toSafeObject()
     });
   } catch (error) {
     next(error);

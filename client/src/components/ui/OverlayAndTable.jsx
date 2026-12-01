@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { Button } from './Button';
 
 export const Modal = ({
   isOpen,
@@ -36,19 +35,19 @@ export const Modal = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-[16px] border border-[#E2E2E2] shadow-xl overflow-hidden z-10 animate-in zoom-in-95 duration-150`}
+        className={`relative w-full ${maxWidth} bg-white dark:bg-[#141414] rounded-[16px] border border-[#E2E2E2] dark:border-[#262626] shadow-xl overflow-hidden z-10 animate-in zoom-in-95 duration-150`}
       >
         {/* Header */}
         {(title || subtitle) && (
-          <div className="flex items-center justify-between p-6 pb-4 border-b border-[#E2E2E2]">
+          <div className="flex items-center justify-between p-6 pb-4 border-b border-[#E2E2E2] dark:border-[#262626]">
             <div>
-              {title && <h3 className="text-base font-bold text-[#000000]">{title}</h3>}
-              {subtitle && <p className="text-xs text-[#545454] mt-0.5">{subtitle}</p>}
+              {title && <h3 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">{title}</h3>}
+              {subtitle && <p className="text-xs text-[#545454] dark:text-[#A3A3A3] mt-0.5">{subtitle}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="text-[#545454] hover:text-[#000000] p-1.5 rounded-[8px] hover:bg-[#F3F3F3] transition-colors"
+              className="text-[#545454] hover:text-[#000000] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] p-1.5 rounded-[8px] hover:bg-[#F3F3F3] dark:hover:bg-[#1F1F1F] transition-colors cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -97,18 +96,18 @@ export const Drawer = ({
 
       {/* Drawer Panel */}
       <div
-        className={`relative w-full ${width} bg-white h-full border-l border-[#E2E2E2] shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200`}
+        className={`relative w-full ${width} bg-white dark:bg-[#141414] h-full border-l border-[#E2E2E2] dark:border-[#262626] shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-[#E2E2E2]">
+        <div className="flex items-center justify-between p-5 border-b border-[#E2E2E2] dark:border-[#262626]">
           <div>
-            {title && <h3 className="text-base font-bold text-[#000000]">{title}</h3>}
-            {subtitle && <p className="text-xs text-[#545454] mt-0.5">{subtitle}</p>}
+            {title && <h3 className="text-base font-bold text-[#000000] dark:text-[#FFFFFF]">{title}</h3>}
+            {subtitle && <p className="text-xs text-[#545454] dark:text-[#A3A3A3] mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#545454] hover:text-[#000000] p-1.5 rounded-[8px] hover:bg-[#F3F3F3]"
+            className="text-[#545454] hover:text-[#000000] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] p-1.5 rounded-[8px] hover:bg-[#F3F3F3] dark:hover:bg-[#1F1F1F] cursor-pointer"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />

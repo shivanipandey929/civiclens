@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 
 export const Chip = ({
   label,
@@ -17,17 +18,17 @@ export const Chip = ({
       onClick={onClick}
       className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-[8px] border transition-all cursor-pointer select-none ${
         selected
-          ? 'bg-[#E8F0FE] text-[#276EF1] border-[#276EF1]'
+          ? 'bg-[#000000] text-white border-[#000000]'
           : 'bg-[#F3F3F3] text-[#545454] border-transparent hover:text-[#000000]'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       {...props}
     >
-      {Icon && <Icon className={`w-3.5 h-3.5 ${selected ? 'text-[#276EF1]' : 'text-[#545454]'}`} />}
+      {Icon && <Icon className={`w-3.5 h-3.5 ${selected ? 'text-white' : 'text-[#545454]'}`} />}
       <span>{label}</span>
       {count !== undefined && (
         <span
-          className={`ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full ${
-            selected ? 'bg-[#276EF1] text-white' : 'bg-[#E2E2E2] text-[#545454]'
+          className={`ml-1 px-1.5 py-0.5 text-xs font-bold rounded-full leading-none ${
+            selected ? 'bg-white text-[#000000]' : 'bg-[#E2E2E2] text-[#545454]'
           }`}
         >
           {count}
@@ -39,26 +40,21 @@ export const Chip = ({
 
 export const Badge = ({
   children,
-  variant = 'default', // 'submitted' | 'verified' | 'inProgress' | 'resolved' | 'critical' | 'low' | 'medium' | 'high' | 'default'
-  size = 'md',        // 'sm' | 'md'
+  variant = 'default',
+  size = 'md',
   dot = true,
   className = '',
 }) => {
-  // Uber-style Status Badges:
-  // Submitted grey #545454 on #EEEEEE
-  // Verified blue #276EF1 on #E8F0FE
-  // In Progress amber #B76E00 on #FFF3D6
-  // Resolved green #05944F on #DFF5E8
-  // Critical / error red #E11900 on #FDECEA
   const variantStyles = {
     submitted: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
+    underreview: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
     verified: { bg: 'bg-[#E8F0FE]', text: 'text-[#276EF1]', dot: 'bg-[#276EF1]' },
     inprogress: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
     in_progress: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
     resolved: { bg: 'bg-[#DFF5E8]', text: 'text-[#05944F]', dot: 'bg-[#05944F]' },
+    rejected: { bg: 'bg-[#FDECEA]', text: 'text-[#E11900]', dot: 'bg-[#E11900]' },
     closed: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
 
-    // Severity
     low: { bg: 'bg-[#EEEEEE]', text: 'text-[#545454]', dot: 'bg-[#545454]' },
     medium: { bg: 'bg-[#FFF3D6]', text: 'text-[#B76E00]', dot: 'bg-[#B76E00]' },
     high: { bg: 'bg-[#FDECEA]', text: 'text-[#E11900]', dot: 'bg-[#E11900]' },
@@ -71,7 +67,7 @@ export const Badge = ({
   const current = variantStyles[key] || variantStyles.default;
 
   const sizeStyles = {
-    sm: 'text-[11px] px-2 py-0.5 gap-1.5',
+    sm: 'text-xs px-2 py-0.5 gap-1.5',
     md: 'text-xs px-2.5 py-1 gap-1.5',
   };
 
@@ -94,14 +90,16 @@ export const Card = ({
   ...props
 }) => {
   return (
-    <div
+    <motion.div
       onClick={onClick}
-      className={`bg-white border border-[#E2E2E2] rounded-[12px] shadow-none ${padding} ${
-        hover ? 'transition-all duration-150 hover:border-[#000000] cursor-pointer' : ''
+      whileHover={hover ? { y: -2 } : undefined}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      className={`bg-white dark:bg-[#141414] border border-[#E2E2E2] dark:border-[#262626] rounded-[12px] shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${padding} ${
+        hover ? 'transition-all duration-150 hover:border-[#000000] dark:hover:border-[#FFFFFF] hover:shadow-md cursor-pointer' : ''
       } ${className}`}
       {...props}
     >
       {children}
-    </div>
+    </motion.div>
   );
 };

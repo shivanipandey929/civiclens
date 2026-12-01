@@ -42,6 +42,18 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    isPhoneVerified: {
+      type: Boolean,
+      default: false
+    },
+    phoneOtp: {
+      type: String,
+      select: false
+    },
+    phoneOtpExpires: {
+      type: Date,
+      select: false
+    },
     verificationToken: {
       type: String,
       select: false
@@ -105,6 +117,14 @@ userSchema.methods.createPasswordResetToken = function () {
   return token; // Return unhashed token to be sent in email
 };
 
+// Generate & hash 6-digit SMS OTP (valid for 10 minutes)
+userSchema.methods.createPhoneOtp = function () {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  this.phoneOtp = crypto.createHash('sha256').update(otp).digest('hex');
+  this.phoneOtpExpires = Date.now() + 10 * 60 * 1000;
+  return otp;
+};
+
 // Safe user profile helper (strips sensitive fields)
 userSchema.methods.toSafeObject = function () {
   return {
@@ -115,6 +135,7 @@ userSchema.methods.toSafeObject = function () {
     phone: this.phone,
     avatar: this.avatar,
     isVerified: this.isVerified,
+    isPhoneVerified: this.isPhoneVerified,
     createdAt: this.createdAt
   };
 };

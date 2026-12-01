@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
   Search,
@@ -11,9 +12,10 @@ import {
   Sun,
   Bell,
   Activity,
-  Layers,
   ArrowRight,
-  X
+  X,
+  LayoutDashboard,
+  HelpCircle
 } from 'lucide-react';
 
 export const CommandPalette = ({ isOpen, onClose }) => {
@@ -23,6 +25,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated, isAdmin } = useAuth();
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -33,7 +36,6 @@ export const CommandPalette = ({ isOpen, onClose }) => {
     }
   }, [isOpen]);
 
-  // Search reports when typing
   useEffect(() => {
     if (!query.trim()) {
       setReports([]);
@@ -57,42 +59,67 @@ export const CommandPalette = ({ isOpen, onClose }) => {
     return () => clearTimeout(timer);
   }, [query]);
 
-  // Static action items
   const staticActions = [
+    ...(isAuthenticated
+      ? [
+          {
+            id: 'action-dashboard',
+            title: 'Go to Dashboard',
+            subtitle: 'Open your workspace overview',
+            icon: LayoutDashboard,
+            action: () => navigate('/dashboard')
+          }
+        ]
+      : []),
     {
       id: 'action-report',
       title: 'Report an Issue',
       subtitle: 'Open the 4-step municipal reporting wizard',
       icon: PlusCircle,
-      action: () => navigate('/app/report')
+      action: () => navigate('/report')
     },
     {
       id: 'action-map',
-      title: 'Go to Live Map',
+      title: 'Live Issue Map',
       subtitle: 'View active civic reports across Mumbai',
       icon: MapPin,
-      action: () => navigate('/app/map')
+      action: () => navigate('/map')
     },
+    ...(isAuthenticated
+      ? [
+          {
+            id: 'action-my-reports',
+            title: 'My Submissions',
+            subtitle: 'View your reported issues and tracking status',
+            icon: FileText,
+            action: () => navigate('/my-reports')
+          },
+          {
+            id: 'action-notifications',
+            title: 'Notifications',
+            subtitle: 'Check updates, assignments, and resolution alerts',
+            icon: Bell,
+            action: () => navigate('/notifications')
+          }
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            id: 'action-activity',
+            title: 'Activity Feed',
+            subtitle: 'System-wide civic actions and dispatch stream',
+            icon: Activity,
+            action: () => navigate('/activity')
+          }
+        ]
+      : []),
     {
-      id: 'action-my-reports',
-      title: 'My Submissions',
-      subtitle: 'View your reported issues and tracking status',
-      icon: FileText,
-      action: () => navigate('/app/my-reports')
-    },
-    {
-      id: 'action-notifications',
-      title: 'Notifications',
-      subtitle: 'Check updates, assignments, and resolution alerts',
-      icon: Bell,
-      action: () => navigate('/app/notifications')
-    },
-    {
-      id: 'action-activity',
-      title: 'Activity Feed',
-      subtitle: 'System-wide civic actions and dispatch stream',
-      icon: Activity,
-      action: () => navigate('/app/activity')
+      id: 'action-how',
+      title: 'How it Works',
+      subtitle: 'Learn how reports are verified and prioritized',
+      icon: HelpCircle,
+      action: () => navigate('/how-it-works')
     },
     {
       id: 'action-theme',
@@ -117,7 +144,7 @@ export const CommandPalette = ({ isOpen, onClose }) => {
       subtitle: `${r.category} • ${r.status} • ${r.addressLabel}`,
       icon: MapPin,
       kind: 'report',
-      action: () => navigate(`/app/reports/${r._id}`)
+      action: () => navigate(`/reports/${r._id}`)
     }))
   ];
 
@@ -144,104 +171,95 @@ export const CommandPalette = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4">
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 transition-opacity"
         onClick={onClose}
       />
 
-      {/* Palette Dialog */}
-      <div
-        className="relative w-full max-w-xl bg-white dark:bg-[#141414] rounded-[12px] border border-[#E2E2E2] dark:border-[#262626] shadow-2xl overflow-hidden z-10"
-        onKeyDown={handleKeyDown}
-      >
-        {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3.5 border-b border-[#E2E2E2] dark:border-[#262626] gap-3">
-          <Search className="w-5 h-5 text-[#545454] shrink-0" />
+      <div className="relative z-10 w-full max-w-xl bg-white dark:bg-[#141414] border border-[#E2E2E2] dark:border-[#262626] rounded-[16px] shadow-2xl overflow-hidden">
+        <div className="flex items-center px-4 h-14 border-b border-[#E2E2E2] dark:border-[#262626] gap-3">
+          <Search className="w-5 h-5 text-[#545454]" />
           <input
             ref={inputRef}
             type="text"
+            placeholder="Search reports by code, street, or jump to page..."
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Type a command or search reports (e.g. 'map', 'CVL-2026')..."
-            className="flex-1 bg-transparent text-sm text-[#000000] dark:text-white placeholder:text-[#888888] outline-none"
+            onKeyDown={handleKeyDown}
+            className="flex-1 bg-transparent text-sm text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#888888] focus:outline-none"
           />
-          <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold text-[#545454] bg-[#F3F3F3] dark:bg-[#1C1C1C] rounded border border-[#E2E2E2] dark:border-[#262626]">
-            ESC
-          </kbd>
+          <button
+            onClick={onClose}
+            className="p-1 text-[#545454] hover:text-[#000000] dark:hover:text-[#FFFFFF] rounded-md cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Results List */}
-        <div className="max-h-80 overflow-y-auto p-2 space-y-1">
-          {allItems.length > 0 ? (
-            allItems.map((item, idx) => {
-              const Icon = item.icon;
-              const isSelected = selectedIndex === idx;
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    item.action();
-                    onClose();
-                  }}
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex items-center justify-between p-2.5 rounded-[8px] cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-[#F3F3F3] dark:bg-[#1C1C1C] text-[#000000] dark:text-white'
-                      : 'text-[#545454] hover:bg-[#F3F3F3] dark:hover:bg-[#1C1C1C]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-8 h-8 rounded-[6px] flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? 'bg-[#000000] text-white dark:bg-white dark:text-black'
-                          : 'bg-[#F3F3F3] dark:bg-[#262626] text-[#545454]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#000000] dark:text-white truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-[11px] text-[#545454] truncate">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
+        <div className="max-h-96 overflow-y-auto p-2">
+          {loading && (
+            <div className="p-4 text-center text-xs text-[#545454]">Searching civic registry...</div>
+          )}
 
-                  {item.kind === 'report' ? (
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#E8F0FE] text-[#276EF1] font-semibold shrink-0">
-                      Report
-                    </span>
-                  ) : (
-                    <ArrowRight className="w-3.5 h-3.5 text-[#888888] shrink-0" />
-                  )}
-                </div>
-              );
-            })
+          {!loading && allItems.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#545454]">
+              No matching pages or reports found for "{query}".
+            </div>
           ) : (
-            <div className="py-8 text-center text-xs text-[#545454]">
-              {loading ? 'Searching reports...' : 'No commands or reports found.'}
+            <div className="space-y-1">
+              {allItems.map((item, idx) => {
+                const Icon = item.icon;
+                const active = idx === selectedIndex;
+
+                return (
+                  <button
+                    key={item.id}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    onClick={() => {
+                      item.action();
+                      onClose();
+                    }}
+                    className={`w-full flex items-center justify-between p-3 rounded-[10px] text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#F3F3F3] dark:bg-[#1F1F1F]'
+                        : 'hover:bg-[#F3F3F3]/60 dark:hover:bg-[#1F1F1F]/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0 ${
+                          item.kind === 'report'
+                            ? 'bg-[#E8F0FE] text-[#276EF1]'
+                            : 'bg-[#000000] text-white dark:bg-[#FFFFFF] dark:text-[#000000]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#000000] dark:text-[#FFFFFF] truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-[12px] text-[#545454] dark:text-[#A3A3A3] truncate">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    {active && <ArrowRight className="w-4 h-4 text-[#000000] dark:text-[#FFFFFF] shrink-0" />}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Footer shortcuts */}
-        <div className="px-4 py-2 bg-[#F6F6F6] dark:bg-[#000000] border-t border-[#E2E2E2] dark:border-[#262626] flex items-center justify-between text-[11px] text-[#545454]">
-          <div className="flex items-center gap-3">
-            <span>↑↓ to navigate</span>
-            <span>↵ to select</span>
-          </div>
-          <span>CivicLens Command Center</span>
+        <div className="px-4 py-2.5 bg-[#F6F6F6] dark:bg-[#1A1A1A] border-t border-[#E2E2E2] dark:border-[#262626] flex items-center justify-between text-xs text-[#545454] dark:text-[#A3A3A3]">
+          <span>Use Up/Down arrows and Enter to open</span>
+          <span>ESC to close</span>
         </div>
       </div>
     </div>
   );
 };
-
-export default CommandPalette;

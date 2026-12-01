@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import { TableSkeleton } from '../components/LoadingSkeleton';
 import {
   Activity,
   PlusCircle,
@@ -8,8 +9,6 @@ import {
   ExternalLink,
   MessageSquare,
   ShieldCheck,
-  Wrench,
-  CheckCircle2,
   RefreshCw
 } from 'lucide-react';
 import { Card, Badge, Button, EmptyState } from '../components/ui';
@@ -19,7 +18,6 @@ const ActivityFeedPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'System Activity Feed | CivicLens';
     fetchActivity();
   }, []);
 
@@ -52,14 +50,13 @@ const ActivityFeedPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E2E2]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#000000]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#000000] dark:text-[#FFFFFF] tracking-tight">
             System Activity Feed
           </h1>
-          <p className="text-xs text-[#545454] mt-0.5">
-            Real-time audit log of citizen reports, municipal triage decisions, and field progress.
+          <p className="text-sm text-[#545454] dark:text-[#A3A3A3] mt-1">
+            Audit stream of citizen reports, triage updates, and field actions.
           </p>
         </div>
 
@@ -75,49 +72,48 @@ const ActivityFeedPage = () => {
         </Button>
       </div>
 
-      {/* Activity Timeline */}
       {loading ? (
-        <Card className="p-8 text-center text-xs text-[#545454]">
-          Loading activity stream...
-        </Card>
+        <TableSkeleton rows={5} />
       ) : events.length > 0 ? (
         <div className="space-y-3">
           {events.map((ev) => (
-            <Card key={ev.id} className="p-4 bg-white hover:border-[#888888] transition-colors">
+            <Card key={ev.id} className="p-4">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#F3F3F3] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#F3F3F3] dark:bg-[#1C1C1C] flex items-center justify-center shrink-0 mt-0.5">
                   {getEventIcon(ev.type)}
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold text-[#000000] truncate">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="text-sm font-bold text-[#000000] dark:text-[#FFFFFF] truncate">
                         {ev.title}
                       </p>
                       <Badge variant="default" size="sm">
                         {ev.actorRole}
                       </Badge>
                     </div>
-                    <span className="text-[11px] text-[#888888] flex items-center gap-1 shrink-0">
-                      <Clock className="w-3 h-3" />
+                    <span className="text-xs text-[#545454] flex items-center gap-1 shrink-0">
+                      <Clock className="w-3.5 h-3.5" />
                       {new Date(ev.timestamp).toLocaleString()}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#545454] leading-relaxed">
+                  <p className="text-xs text-[#545454] dark:text-[#A3A3A3] leading-relaxed">
                     {ev.detail}
                   </p>
 
-                  <div className="flex items-center gap-3 text-[11px] text-[#888888] pt-1">
-                    <span>By: <strong className="text-[#000000]">{ev.actor}</strong></span>
+                  <div className="flex items-center gap-3 text-xs text-[#545454] pt-1">
+                    <span>
+                      By: <strong className="text-[#000000] dark:text-[#FFFFFF]">{ev.actor}</strong>
+                    </span>
                     {ev.reportId && (
                       <Link
-                        to={`/app/reports/${ev.reportId}`}
+                        to={`/reports/${ev.reportId}`}
                         className="font-semibold text-[#276EF1] hover:underline flex items-center gap-1"
                       >
-                        <span>{ev.reportCode || 'View Report'}</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <span>{ev.reportCode || 'View report'}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </Link>
                     )}
                   </div>
@@ -130,7 +126,7 @@ const ActivityFeedPage = () => {
         <EmptyState
           icon={Activity}
           title="No recent activity"
-          description="System actions will appear in this timeline as citizens report defects and teams take action."
+          description="System actions will appear here as reports are filed and updated."
         />
       )}
     </div>

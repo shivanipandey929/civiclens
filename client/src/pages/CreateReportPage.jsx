@@ -182,18 +182,21 @@ const CreateReportPage = () => {
 
     setIsSubmitting(true);
     try {
-      const payload = {
-        title: title.trim(),
-        description: description.trim(),
-        category,
-        severity,
-        latitude: locationData.lat,
-        longitude: locationData.lng,
-        addressLabel: locationData.addressLabel,
-        imageBase64: imagePreview || undefined
-      };
+      const formData = new FormData();
+      formData.append('title', title.trim());
+      formData.append('description', description.trim());
+      formData.append('category', category);
+      formData.append('severity', severity);
+      formData.append('latitude', String(locationData.lat));
+      formData.append('longitude', String(locationData.lng));
+      formData.append('addressLabel', locationData.addressLabel);
+      if (imageFile) {
+        formData.append('image', imageFile);
+      }
 
-      const res = await api.post('/api/reports', payload);
+      const res = await api.post('/api/reports', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
       if (res.data?.success) {
         setSubmittedReport(res.data.report);
         showAlert('Report submitted successfully!', 'success');
@@ -248,11 +251,16 @@ const CreateReportPage = () => {
             </span>
           </div>
 
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-[#545454]">Location:</span>
-            <span className="text-xs font-medium text-[#000000] truncate max-w-[200px]">
-              {submittedReport.location?.addressLabel || `${submittedReport.location?.coordinates?.[1]?.toFixed(4)}, ${submittedReport.location?.coordinates?.[0]?.toFixed(4)}`}
+          <div className="flex justify-between items-center pb-2.5 border-b border-[#E2E2E2] dark:border-[#262626]">
+            <span className="text-xs text-[#545454] dark:text-[#A3A3A3]">Location:</span>
+            <span className="text-xs font-medium text-[#000000] dark:text-[#FFFFFF] truncate max-w-[200px]">
+              {submittedReport.addressLabel || `${submittedReport.location?.coordinates?.[1]?.toFixed(4)}, ${submittedReport.location?.coordinates?.[0]?.toFixed(4)}`}
             </span>
+          </div>
+
+          <div className="p-3 rounded-[8px] bg-[#F3F3F3] dark:bg-[#1C1C1C] text-xs text-[#545454] dark:text-[#A3A3A3] leading-relaxed">
+            <strong className="text-[#000000] dark:text-[#FFFFFF] block mb-0.5">What happens next?</strong>
+            Your report is currently <strong>Submitted</strong> (not yet verified or in progress). Moderators typically review new reports and photos within 24 hours. You&apos;ll receive an alert in Notifications on every update.
           </div>
         </div>
 
@@ -260,7 +268,7 @@ const CreateReportPage = () => {
           <Button
             variant="primary"
             size="md"
-            onClick={() => navigate(`/app/reports/${submittedReport._id}`)}
+            onClick={() => navigate(`/reports/${submittedReport._id}`)}
           >
             Track on Live Timeline
           </Button>
@@ -284,15 +292,15 @@ const CreateReportPage = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-6 pb-20 text-[#000000]">
+    <div className="max-w-3xl mx-auto space-y-6 pb-8 text-[#000000] dark:text-[#FFFFFF]">
       {/* Header & Single 4-Step Stepper */}
       <div className="space-y-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#000000]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#000000] dark:text-[#FFFFFF] tracking-tight">
             Report a Civic Issue
           </h1>
-          <p className="text-xs text-[#545454] mt-0.5">
-            Submit local infrastructure defects directly to your municipal field triage team.
+          <p className="text-sm text-[#545454] dark:text-[#A3A3A3] mt-1">
+            Submit local infrastructure defects directly to the triage queue.
           </p>
         </div>
 
@@ -392,7 +400,7 @@ const CreateReportPage = () => {
               <label className="block text-xs font-semibold text-[#000000] uppercase tracking-wider">
                 Detailed Description <span className="text-[#E11900]">*</span>
               </label>
-              <span className={`text-[11px] ${description.length < 15 ? 'text-[#545454]' : 'text-[#05944F] font-semibold'}`}>
+              <span className={`text-xs ${description.length < 15 ? 'text-[#545454]' : 'text-[#05944F] font-semibold'}`}>
                 {description.length} / 500 characters
               </span>
             </div>
@@ -465,12 +473,10 @@ const CreateReportPage = () => {
                       </span>
                     </div>
                     <Link
-                      to={`/app/reports/${dup._id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#276EF1] hover:underline shrink-0"
+                      to={`/reports/${dup._id}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#276EF1] hover:underline shrink-0"
                     >
-                      <span>View</span>
+                      <span>View report</span>
                       <ExternalLink className="w-3 h-3" />
                     </Link>
                   </div>
@@ -498,13 +504,23 @@ const CreateReportPage = () => {
 
           {imagePreview ? (
             <div className="space-y-3">
-              <div className="relative rounded-[8px] overflow-hidden border border-[#E2E2E2] bg-[#F3F3F3] max-h-80 flex items-center justify-center">
+              <div className="relative rounded-[8px] overflow-hidden border border-[#E2E2E2] dark:border-[#262626] bg-[#F3F3F3] dark:bg-[#1C1C1C] max-h-80 flex items-center justify-center">
                 <img
                   src={imagePreview}
                   alt="Evidence preview"
                   className="w-full h-auto max-h-80 object-cover"
                 />
               </div>
+              {imageFile && (
+                <div className="p-3 rounded-[8px] bg-[#F6F6F6] dark:bg-[#1C1C1C] border border-[#E2E2E2] dark:border-[#262626] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[#000000] dark:text-[#FFFFFF] truncate max-w-[240px]">
+                    {imageFile.name} ({Math.max(1, Math.round(imageFile.size / 1024))} KB)
+                  </span>
+                  <span className="text-[#545454] dark:text-[#A3A3A3]">
+                    Attached for human moderator review
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-3">
                 <label className="cursor-pointer">
                   <input
@@ -615,7 +631,7 @@ const CreateReportPage = () => {
               <MapPin className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-[#000000]">{locationData.addressLabel}</p>
-                <p className="text-[11px] font-mono text-[#545454]">
+                <p className="text-xs font-mono text-[#545454]">
                   Coordinates: {locationData.lat.toFixed(4)}, {locationData.lng.toFixed(4)}
                 </p>
               </div>
@@ -654,8 +670,8 @@ const CreateReportPage = () => {
         </Card>
       )}
 
-      {/* STICKY ACTION BAR with Back and Continue/Submit */}
-      <div className="sticky bottom-0 bg-white border-t border-[#E2E2E2] py-4 mt-6 z-20 flex items-center justify-between gap-3 shadow-xs">
+      {/* STICKY ACTION BAR aligned with form card */}
+      <div className="sticky bottom-16 md:bottom-0 bg-white dark:bg-[#141414] border border-[#E2E2E2] dark:border-[#262626] rounded-[12px] p-4 mt-6 z-20 flex items-center justify-between gap-3">
         {currentStep > 1 ? (
           <Button
             variant="secondary"

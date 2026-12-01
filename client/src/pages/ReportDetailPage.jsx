@@ -7,7 +7,14 @@ import StatusBadge from '../components/StatusBadge';
 import PriorityBadge from '../components/PriorityBadge';
 import TimelineView from '../components/TimelineView';
 import MapView from '../components/MapView';
-import { CATEGORY_COLORS, SEVERITY_STYLES, STATUSES, SEVERITIES } from '../utils/constants';
+import {
+  CATEGORY_COLORS,
+  SEVERITY_STYLES,
+  STATUSES,
+  SEVERITIES,
+  getCategoryFallbackImage,
+  resolveReportImage
+} from '../utils/constants';
 import {
   MapPin,
   Calendar,
@@ -36,11 +43,9 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge, Modal } from '../components/ui';
 
-const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
+const ReportDetailPage = () => {
   const { id } = useParams();
-  const location = useLocation();
   const navigate = useNavigate();
-  const isDashboard = isDashboardProp || location.pathname.startsWith('/app');
   const { user, isAdmin, isField } = useAuth();
   const { showAlert } = useAlert();
 
@@ -212,7 +217,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
     e.preventDefault();
     setIsSavingEdit(true);
     try {
-      const res = await api.patch(`/api/reports/${id}/citizen`, {
+      const res = await api.patch(`/api/reports/${id}`, {
         title: editTitle,
         description: editDescription,
         severity: editSeverity
@@ -236,7 +241,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
       const res = await api.delete(`/api/reports/${id}`);
       if (res.data?.success) {
         showAlert('Report has been cancelled and removed.', 'success');
-        navigate(isDashboard ? '/app/my-reports' : '/explore');
+        navigate('/my-reports');
       }
     } catch (err) {
       showAlert(err.response?.data?.message || 'Failed to cancel report.', 'error');
@@ -353,11 +358,11 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
           The requested report reference could not be located in the database.
         </p>
         <Link
-          to={isDashboard ? '/app/map' : '/explore'}
+          to="/map"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#276EF1] hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Issues Map</span>
+          <span>Back to Live Issue Map</span>
         </Link>
       </div>
     );
@@ -386,20 +391,17 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
   };
 
   return (
-    <div
-      className={`max-w-6xl mx-auto ${
-        isDashboard ? 'space-y-6' : 'px-4 sm:px-6 lg:px-8 py-8 space-y-8'
-      }`}
-    >
-      {/* Back button and Utilities (Share, Print) */}
-      <div className="flex items-center justify-between gap-4 print:hidden">
-        <Link
-          to={isDashboard ? '/app/map' : '/explore'}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#545454] dark:text-[#888888] hover:text-[#000000] dark:hover:text-[#FFFFFF] transition-colors"
+    <div className="space-y-6">
+      {/* Page Header with Back Button and Utilities */}
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <button
+          type="button"
+          onClick={() => (window.history.length > 2 ? navigate(-1) : navigate('/map'))}
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-[8px] bg-white dark:bg-[#141414] border border-[#E2E2E2] dark:border-[#262626] text-xs font-bold text-[#000000] dark:text-[#FFFFFF] hover:bg-[#F3F3F3] dark:hover:bg-[#1F1F1F] transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{isDashboard ? 'Back to Live Issue Map' : 'Back to Public Issues Map'}</span>
-        </Link>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back</span>
+        </button>
 
         <div className="flex items-center gap-2">
           {/* Share Dropdown */}
@@ -486,7 +488,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                 className={`w-4 h-4 ${hasUpvoted ? 'fill-[#276EF1] text-[#276EF1]' : ''}`}
               />
               <span>{hasUpvoted ? 'Supported' : 'Me Too'}</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-[#141414] text-[11px] font-mono border border-current">
+              <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#141414] text-xs font-mono border border-current">
                 {upvoteCount}
               </span>
             </button>
@@ -553,7 +555,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
 
         {/* Status Progression Stepper */}
         <div className="pt-4 border-t border-[#E2E2E2] dark:border-[#222222]">
-          <p className="text-[11px] font-bold text-[#545454] dark:text-[#888888] uppercase tracking-wider mb-3">
+          <p className="text-xs font-bold text-[#545454] dark:text-[#888888] uppercase tracking-wider mb-3">
             Resolution Workflow Progression:
           </p>
           <div className="grid grid-cols-4 gap-2">
@@ -577,10 +579,26 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                   >
                     {state === 'completed' ? <Check className="w-4 h-4 stroke-[3]" /> : idx + 1}
                   </div>
-                  <span className={`text-[11px] leading-tight ${textClass}`}>{step}</span>
+                  <span className={`text-xs leading-tight ${textClass}`}>{step}</span>
                 </div>
               );
             })}
+          </div>
+
+          <div className="mt-4 p-3 rounded-[8px] bg-[#F6F6F6] dark:bg-[#1C1C1C] border border-[#E2E2E2] dark:border-[#262626] flex items-center gap-2 text-xs text-[#545454] dark:text-[#A3A3A3]">
+            <Clock className="w-4 h-4 text-[#000000] dark:text-[#FFFFFF] shrink-0" />
+            <span>
+              <strong className="text-[#000000] dark:text-[#FFFFFF]">Current Stage ({report.status}):</strong>{' '}
+              {report.status === 'Submitted' || report.status === 'Under Review'
+                ? 'Awaiting moderator review and photo check (typical response: within 24 hours). You will be notified when verified.'
+                : report.status === 'Verified'
+                ? 'Issue verified by intake moderators. Queued for field crew dispatch.'
+                : report.status === 'In Progress'
+                ? 'Field crew is assigned and actively working on this location.'
+                : report.status === 'Resolved'
+                ? 'Repairs completed and closed. Thank you for reporting!'
+                : 'This report was closed/cancelled.'}
+            </span>
           </div>
         </div>
       </Card>
@@ -694,56 +712,64 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                 <Camera className="w-4 h-4 text-[#276EF1]" />
                 <span>Photographic Evidence</span>
               </h3>
-              <span className="text-[11px] text-[#545454]">
+              <span className="text-xs text-[#545454]">
                 {report.resolutionImageUrl ? 'Before & After Proof' : 'Initial Citizen Upload'}
               </span>
             </div>
 
             {report.resolutionImageUrl ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E2E2] dark:divide-[#222222]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E2E2] dark:divide-[#262626]">
                 <div className="space-y-1">
-                  <div className="bg-[#F3F3F3] dark:bg-[#202020] px-3 py-1.5 text-[11px] font-bold text-[#545454] uppercase tracking-wider">
-                    Before Repair (Citizen)
+                  <div className="bg-[#F3F3F3] dark:bg-[#1C1C1C] px-3 py-2 text-xs font-bold text-[#545454] uppercase tracking-wider">
+                    Before Repair (Submitted)
                   </div>
-                  <div className="h-64 bg-black overflow-hidden">
+                  <div className="h-64 bg-[#F3F3F3] dark:bg-[#1C1C1C] overflow-hidden flex items-center justify-center">
                     <img
-                      src={report.imageUrl}
+                      src={
+                        report.imageUrl
+                          ? resolveReportImage(report.imageUrl)
+                          : getCategoryFallbackImage(report.category)
+                      }
                       alt="Before Repair"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        e.target.src =
-                          'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80';
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getCategoryFallbackImage(report.category);
                       }}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <div className="bg-[#DFF5E8] dark:bg-[#153322] px-3 py-1.5 text-[11px] font-bold text-[#05944F] uppercase tracking-wider">
-                    After Repair (Field Officer)
+                  <div className="bg-[#DFF5E8] dark:bg-[#153322] px-3 py-2 text-xs font-bold text-[#05944F] uppercase tracking-wider">
+                    After Repair (Resolved)
                   </div>
-                  <div className="h-64 bg-black overflow-hidden">
+                  <div className="h-64 bg-[#F3F3F3] dark:bg-[#1C1C1C] overflow-hidden">
                     <img
-                      src={report.resolutionImageUrl}
+                      src={resolveReportImage(report.resolutionImageUrl)}
                       alt="After Repair"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        e.target.src =
-                          'https://images.unsplash.com/photo-1590381105924-c72589b9ef3f?w=800&auto=format&fit=crop&q=80';
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getCategoryFallbackImage(report.category);
                       }}
                     />
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="h-80 sm:h-96 w-full bg-black overflow-hidden">
+              <div className="h-80 sm:h-96 w-full bg-[#F3F3F3] dark:bg-[#1C1C1C] overflow-hidden">
                 <img
-                  src={report.imageUrl}
+                  src={
+                    report.imageUrl
+                      ? resolveReportImage(report.imageUrl)
+                      : getCategoryFallbackImage(report.category)
+                  }
                   alt={report.title}
                   className="w-full h-full object-cover"
                   onError={(e) => {
-                    e.target.src =
-                      'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80';
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = getCategoryFallbackImage(report.category);
                   }}
                 />
               </div>
@@ -806,7 +832,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                             {comment.authorName}
                           </span>
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                            className={`px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                               comment.authorRole === 'admin'
                                 ? 'bg-[#E8F0FE] text-[#276EF1]'
                                 : comment.authorRole === 'field'
@@ -818,7 +844,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-[#888888]">
+                          <span className="text-xs text-[#888888]">
                             {new Date(comment.createdAt).toLocaleDateString()}
                           </span>
                           {isCommentAuthor && (
@@ -852,7 +878,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                   placeholder="Add an observation or question about this report (max 500 characters)..."
                   className="w-full p-2.5 text-xs rounded-[10px] border border-[#E2E2E2] dark:border-[#333333] bg-white dark:bg-[#141414] text-[#000000] dark:text-[#FFFFFF] focus:outline-none focus:border-[#000000]"
                 />
-                <span className="absolute bottom-2 right-2 text-[10px] text-[#888888]">
+                <span className="absolute bottom-2 right-2 text-xs text-[#888888]">
                   {500 - newComment.length}
                 </span>
               </div>
@@ -874,31 +900,74 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
         {/* Right Column: Priority Breakdown, Field Assignment, Status Timeline & Staff Operations */}
         <div className="lg:col-span-5 space-y-6">
           {/* Explainable Priority Score Breakdown */}
-          <Card className="space-y-3">
+          <Card className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#000000] dark:text-[#FFFFFF] flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-[#276EF1]" />
-                <span>Explainable Priority Score</span>
+                <span>Priority Score Breakdown</span>
               </h3>
-              <span className="font-mono font-bold text-sm text-[#000000] dark:text-[#FFFFFF] bg-[#F3F3F3] dark:bg-[#202020] px-2 py-0.5 rounded-[6px]">
+              <span className="font-mono font-bold text-sm text-[#000000] dark:text-[#FFFFFF] bg-[#F3F3F3] dark:bg-[#1C1C1C] px-2.5 py-0.5 rounded-[6px]">
                 {report.priorityScore}/100
               </span>
             </div>
 
-            <div className="space-y-2 bg-[#F9FAFB] dark:bg-[#1A1A1A] p-3.5 rounded-[12px] border border-[#E2E2E2] dark:border-[#2A2A2A] text-xs text-[#000000] dark:text-[#FFFFFF]">
-              {report.priorityBreakdown?.factors?.length > 0 ? (
-                report.priorityBreakdown.factors.map((factor, idx) => (
+            <div className="space-y-3 text-xs">
+              <div>
+                <div className="flex justify-between font-semibold mb-1">
+                  <span className="text-[#545454]">Severity (max 60)</span>
+                  <span className="font-mono text-[#000000] dark:text-[#FFFFFF]">
+                    {report.priorityBreakdown?.severityPoints ?? 0} / 60
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[#EEEEEE] dark:bg-[#262626] overflow-hidden">
+                  <div
+                    className="h-full bg-[#000000] dark:bg-[#FFFFFF]"
+                    style={{ width: `${Math.min(100, ((report.priorityBreakdown?.severityPoints ?? 0) / 60) * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between font-semibold mb-1">
+                  <span className="text-[#545454]">Age Open (max 25)</span>
+                  <span className="font-mono text-[#000000] dark:text-[#FFFFFF]">
+                    {report.priorityBreakdown?.agePoints ?? 0} / 25
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[#EEEEEE] dark:bg-[#262626] overflow-hidden">
+                  <div
+                    className="h-full bg-[#276EF1]"
+                    style={{ width: `${Math.min(100, ((report.priorityBreakdown?.agePoints ?? 0) / 25) * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between font-semibold mb-1">
+                  <span className="text-[#545454]">Corroboration (max 15)</span>
+                  <span className="font-mono text-[#000000] dark:text-[#FFFFFF]">
+                    {report.priorityBreakdown?.corroborationBonus ?? 0} / 15
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[#EEEEEE] dark:bg-[#262626] overflow-hidden">
+                  <div
+                    className="h-full bg-[#05944F]"
+                    style={{ width: `${Math.min(100, ((report.priorityBreakdown?.corroborationBonus ?? 0) / 15) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {report.priorityBreakdown?.factors?.length > 0 && (
+              <div className="space-y-1.5 bg-[#F6F6F6] dark:bg-[#1C1C1C] p-3 rounded-[8px] border border-[#E2E2E2] dark:border-[#262626] text-xs text-[#000000] dark:text-[#FFFFFF]">
+                {report.priorityBreakdown.factors.map((factor, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     <span className="text-[#276EF1] font-bold">•</span>
                     <span>{factor}</span>
                   </div>
-                ))
-              ) : (
-                <p className="text-[#545454]">
-                  Automated prioritization score: {report.priorityScore} pts
-                </p>
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </Card>
 
           {/* Assigned Officer / Field Team Badge */}
@@ -945,7 +1014,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
               <form onSubmit={handleAdminUpdate} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#A0A0A0] mb-1">
+                    <label className="block text-xs font-bold text-[#A0A0A0] mb-1">
                       Update Status
                     </label>
                     <select
@@ -962,7 +1031,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#A0A0A0] mb-1">
+                    <label className="block text-xs font-bold text-[#A0A0A0] mb-1">
                       Adjust Severity
                     </label>
                     <select
@@ -981,7 +1050,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#A0A0A0] mb-1">
+                    <label className="block text-xs font-bold text-[#A0A0A0] mb-1">
                       Field Unit Squad
                     </label>
                     <input
@@ -994,7 +1063,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[#A0A0A0] mb-1">
+                    <label className="block text-xs font-bold text-[#A0A0A0] mb-1">
                       Lead Officer Name
                     </label>
                     <input
@@ -1008,7 +1077,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#A0A0A0] mb-1">
+                  <label className="block text-xs font-bold text-[#A0A0A0] mb-1">
                     Timeline Note / Reason
                   </label>
                   <textarea
@@ -1023,7 +1092,7 @@ const ReportDetailPage = ({ isDashboard: isDashboardProp = false }) => {
 
                 <div className="flex items-center justify-between pt-1">
                   <div className="flex items-center gap-2">
-                    <label className="text-[11px] text-[#A0A0A0]">Visibility:</label>
+                    <label className="text-xs text-[#A0A0A0]">Visibility:</label>
                     <select
                       value={visibility}
                       onChange={(e) => setVisibility(e.target.value)}

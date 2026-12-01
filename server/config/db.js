@@ -24,27 +24,27 @@ export const connectDB = async () => {
 
     if (uri && uri !== 'mongodb://localhost:27017/civiclens') {
       try {
-        console.log(`📡 Connecting to configured MongoDB...`);
+        console.log('Connecting to configured MongoDB...');
         const conn = await mongoose.connect(uri, {
-          serverSelectionTimeoutMS: 10000
+          serverSelectionTimeoutMS: 5000
         });
-        console.log(`✅ MongoDB Connected to Atlas/External: ${conn.connection.host}`);
+        console.log(`MongoDB Connected: ${conn.connection.host}`);
         return conn;
       } catch (externalErr) {
-        console.warn(`⚠️ Configured MongoDB connection failed: ${externalErr.message}`);
-        console.log(`🔄 Falling back to in-memory MongoDB instance for zero-friction demo...`);
+        console.warn(`Configured MongoDB connection failed: ${externalErr.message}`);
+        console.log('Falling back to in-memory MongoDB instance...');
       }
     } else if (uri) {
       try {
-        console.log(`📡 Attempting local MongoDB connection...`);
+        console.log('Attempting local MongoDB connection...');
         const conn = await mongoose.connect(uri, {
-          serverSelectionTimeoutMS: 3000
+          serverSelectionTimeoutMS: 5000
         });
-        console.log(`✅ MongoDB Connected locally: ${conn.connection.host}`);
+        console.log(`MongoDB Connected locally: ${conn.connection.host}`);
         return conn;
       } catch (localErr) {
-        console.warn(`⚠️ Local MongoDB not running (${localErr.message}).`);
-        console.log(`🔄 Starting embedded MongoDB Memory Server for seamless hackathon run...`);
+        console.warn(`Local MongoDB unavailable (${localErr.message}).`);
+        console.log('Starting embedded MongoDB Memory Server...');
       }
     }
 

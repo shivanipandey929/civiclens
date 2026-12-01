@@ -115,7 +115,7 @@ const VerifyEmailPage = () => {
               Your email has been confirmed. You are now logged in and can access all CivicLens services.
             </p>
           </div>
-          <Link to="/app/dashboard" className="block w-full">
+          <Link to="/dashboard" className="block w-full">
             <Button variant="primary" size="md" className="w-full h-[48px]">
               Go to Dashboard
             </Button>
@@ -124,20 +124,18 @@ const VerifyEmailPage = () => {
       ) : (
         <div className="space-y-4">
           {devToken && (
-            <div className="p-3.5 bg-[#F3F3F3] border border-[#E2E2E2] rounded-[8px] text-xs">
-              <span className="font-bold text-[#000000] block mb-1">
-                💡 Demo Fast-Track Token:
-              </span>
-              <span className="font-mono text-[11px] text-[#000000] bg-white px-2 py-1 rounded border border-[#E2E2E2] block truncate">
-                {devToken}
-              </span>
+            <div className="p-3.5 bg-[#F3F3F3] border border-[#E2E2E2] rounded-[8px] text-xs space-y-2">
               <button
                 type="button"
-                onClick={() => setToken(devToken)}
-                className="mt-1.5 text-[11px] font-semibold text-[#276EF1] hover:underline cursor-pointer"
+                disabled={verifying}
+                onClick={() => handleTokenVerification(devToken)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#276EF1] hover:underline cursor-pointer"
               >
-                Click to paste token above
+                <span>Dev mode: click here to verify</span>
               </button>
+              <span className="font-mono text-xs text-[#000000] bg-white px-2 py-1 rounded border border-[#E2E2E2] block truncate">
+                {devToken}
+              </span>
             </div>
           )}
 

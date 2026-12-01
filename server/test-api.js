@@ -48,9 +48,9 @@ async function runTests() {
   for (let i = 0; i < 15; i++) {
     try {
       const ping = await request('GET', '/api/health');
-      if (ping.status === 200) {
+      if (ping.status === 200 && ping.data?.db === 'connected') {
         ready = true;
-        console.log('✅ Server online and responding to health check!');
+        console.log('✅ Server online and database connected!');
         break;
       }
     } catch (e) {
@@ -101,7 +101,7 @@ async function runTests() {
     console.log('5️⃣ Testing GET /api/reports/nearby (Duplicate Detection)...');
     const duplicates = await request(
       'GET',
-      '/api/reports/nearby?lat=28.6304&lng=77.2177&category=Potholes&maxDistance=500'
+      '/api/reports/nearby?lat=19.0596&lng=72.8335&category=Potholes&maxDistance=500'
     );
     console.log(`   Status: ${duplicates.status}, Candidates Found: ${duplicates.data?.count}`);
     if (duplicates.status !== 200) throw new Error('Nearby duplicate check failed');
@@ -112,14 +112,14 @@ async function runTests() {
       'POST',
       '/api/reports',
       {
-        title: 'Broken stormwater drain cover on Panchkuian Marg',
+        title: 'Broken stormwater drain cover on Linking Road',
         description: 'Cast iron drain cover cracked and displaced into storm drain, posing severe risk for vehicles.',
         category: 'Drainage Issues',
         severity: 'High',
-        latitude: 28.6335,
-        longitude: 77.2110,
-        addressLabel: 'Panchkuian Marg near RK Ashram Marg, New Delhi',
-        imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f8?w=800'
+        latitude: 19.0601,
+        longitude: 72.8342,
+        addressLabel: 'Linking Road near Khar Exchange, Bandra West, Mumbai',
+        imageUrl: '/images/issues/drainage.jpg'
       },
       citizenToken
     );

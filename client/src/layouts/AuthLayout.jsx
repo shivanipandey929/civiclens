@@ -1,14 +1,16 @@
 import React from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getSafeReturnUrl } from '../utils/constants';
 import { MapPin } from 'lucide-react';
 import AuthBackground from '../components/AuthBackground';
 
 const AuthLayout = () => {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   if (!loading && isAuthenticated) {
-    return <Navigate to="/app/dashboard" replace />;
+    return <Navigate to={getSafeReturnUrl(location)} replace />;
   }
 
   return (
@@ -16,7 +18,7 @@ const AuthLayout = () => {
       {/* Decorative Animated Background Layer */}
       <AuthBackground />
 
-      {/* Top Header Bar: Plain unclickable logo, NO 'Back to home' link */}
+      {/* Top Header Bar: Plain unclickable logo */}
       <header className="relative z-10 w-full px-6 py-5 flex items-center justify-start max-w-7xl mx-auto">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-[#000000] rounded-[8px] flex items-center justify-center text-white shrink-0">
@@ -35,8 +37,8 @@ const AuthLayout = () => {
 
       {/* Bottom Copyright */}
       <footer className="relative z-10 w-full py-4 text-center">
-        <p className="text-[11px] text-[#545454]">
-          &copy; {new Date().getFullYear()} CivicLens. All rights reserved.
+        <p className="text-[12px] text-[#545454]">
+          &copy; {new Date().getFullYear()} CivicLens. Independent civic tech project.
         </p>
       </footer>
     </div>

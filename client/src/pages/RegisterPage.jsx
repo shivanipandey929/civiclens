@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useAlert } from '../context/AlertContext';
+import { getSafeReturnUrl } from '../utils/constants';
 import { Eye, EyeOff, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui';
 
@@ -23,10 +25,29 @@ const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isServerOffline, setIsServerOffline] = useState(false);
+  const [retryingHealth, setRetryingHealth] = useState(false);
 
   const { register } = useAuth();
   const { showAlert } = useAlert();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnUrl = getSafeReturnUrl(location);
+
+  const handleRetryConnection = async () => {
+    setRetryingHealth(true);
+    try {
+      const res = await api.get('/api/health');
+      if (res.status === 200) {
+        setIsServerOffline(false);
+        setErrorMessage('');
+        showAlert('Connected to CivicLens API server!', 'success');
+      }
+    } catch {
+      showAlert('Server still unreachable at port 5000.', 'error');
+    } finally {
+      setRetryingHealth(false);
+    }
+  };
 
   // Password strength calculation
   const getPasswordStrength = (pass) => {
@@ -85,16 +106,27 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      await register({
+      const res = await register({
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         password: formData.password
       });
 
-      const firstName = formData.name.trim().split(' ')[0] || 'Citizen';
-      showAlert(`Welcome to CivicLens, ${firstName}`, 'success');
-      navigate('/app/dashboard');
+      if (res.requiresVerification && !res.token) {
+        showAlert(res.message || 'Please verify your email to continue.', 'info');
+        navigate('/verify-email', {
+          state: {
+            email: formData.email.trim(),
+            devVerificationToken: res.devVerificationToken,
+            returnUrl
+          }
+        });
+      } else {
+        const firstName = formData.name.trim().split(' ')[0] || 'Citizen';
+        showAlert(`Welcome to CivicLens, ${firstName}`, 'success');
+        navigate(returnUrl, { replace: true });
+      }
     } catch (err) {
       const data = err.response?.data;
       if (err.code === 'ERR_NETWORK') {
@@ -111,7 +143,7 @@ const RegisterPage = () => {
   return (
     <div className="w-full bg-white rounded-[12px] border border-[#E2E2E2] p-6 sm:p-8 space-y-5">
       <div>
-        <div className="text-[11px] font-bold tracking-wider text-[#545454] uppercase mb-1">
+        <div className="text-xs font-bold tracking-wider text-[#545454] uppercase mb-1">
           Report. Track. Resolve.
         </div>
         <h1 className="text-xl font-bold text-[#000000] tracking-tight">
@@ -130,10 +162,12 @@ const RegisterPage = () => {
             {isServerOffline && (
               <button
                 type="button"
-                onClick={handleSubmit}
-                className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#E11900] underline hover:no-underline"
+                disabled={retryingHealth}
+                onClick={handleRetryConnection}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#E11900] underline hover:no-underline cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className="w-3 h-3" /> Retry Connection
+                <RefreshCw className={`w-3.5 h-3.5 ${retryingHealth ? 'animate-spin' : ''}`} />
+                <span>{retryingHealth ? 'Checking server...' : 'Retry Connection'}</span>
               </button>
             )}
           </div>
@@ -214,7 +248,7 @@ const RegisterPage = () => {
               <div className="h-1.5 w-full bg-[#E2E2E2] rounded-full overflow-hidden">
                 <div className={`h-full ${strength.color} ${strength.width} transition-all duration-300`} />
               </div>
-              <div className="flex justify-between text-[11px] text-[#545454]">
+              <div className="flex justify-between text-xs text-[#545454]">
                 <span>Password strength</span>
                 <span className="font-semibold text-[#000000]">{strength.label}</span>
               </div>
@@ -277,7 +311,10 @@ const RegisterPage = () => {
 
       <p className="text-center text-xs text-[#545454] pt-2 border-t border-[#E2E2E2]">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-[#276EF1] hover:underline">
+        <Link
+          to={location.search ? `/login${location.search}` : '/login'}
+          className="font-semibold text-[#276EF1] hover:underline"
+        >
           Sign In
         </Link>
       </p>

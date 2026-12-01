@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAlert } from '../context/AlertContext';
+import { TableSkeleton } from '../components/LoadingSkeleton';
 import {
   Bell,
   CheckCircle2,
-  AlertCircle,
   Clock,
   Check,
   ExternalLink,
@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Wrench
 } from 'lucide-react';
-import { Card, Badge, Button, EmptyState } from '../components/ui';
+import { Card, Button, EmptyState } from '../components/ui';
 
 const NotificationsPage = () => {
   const [notifications, setNotifications] = useState([]);
@@ -22,7 +22,6 @@ const NotificationsPage = () => {
   const { showAlert } = useAlert();
 
   useEffect(() => {
-    document.title = 'Notifications | CivicLens';
     fetchNotifications();
   }, []);
 
@@ -82,14 +81,13 @@ const NotificationsPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E2E2]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#000000]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#000000] dark:text-[#FFFFFF] tracking-tight">
             Notifications
           </h1>
-          <p className="text-xs text-[#545454] mt-0.5">
-            Real-time updates on your civic reports, municipal triage, and field assignments.
+          <p className="text-sm text-[#545454] dark:text-[#A3A3A3] mt-1">
+            Updates on your reports, assignments, and comments.
           </p>
         </div>
 
@@ -106,48 +104,45 @@ const NotificationsPage = () => {
         )}
       </div>
 
-      {/* Notifications List */}
       {loading ? (
-        <Card className="p-8 text-center text-xs text-[#545454]">
-          Loading notifications...
-        </Card>
+        <TableSkeleton rows={4} />
       ) : notifications.length > 0 ? (
         <div className="space-y-3">
           {notifications.map((n) => (
             <Card
               key={n._id}
               className={`p-4 transition-colors ${
-                !n.read ? 'bg-white border-l-4 border-l-[#276EF1]' : 'bg-[#F6F6F6]'
+                !n.read ? 'border-l-4 border-l-[#276EF1]' : ''
               }`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#F3F3F3] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-full bg-[#F3F3F3] dark:bg-[#1C1C1C] flex items-center justify-center shrink-0 mt-0.5">
                     {getNotificationIcon(n.type)}
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold text-[#000000]">{n.title}</p>
-                      {!n.read && (
-                        <span className="w-2 h-2 rounded-full bg-[#276EF1]" />
-                      )}
+                      <p className="text-sm font-bold text-[#000000] dark:text-[#FFFFFF]">
+                        {n.title}
+                      </p>
+                      {!n.read && <span className="w-2 h-2 rounded-full bg-[#276EF1]" />}
                     </div>
-                    <p className="text-xs text-[#545454] leading-relaxed">
+                    <p className="text-xs text-[#545454] dark:text-[#A3A3A3] leading-relaxed">
                       {n.message}
                     </p>
-                    <div className="flex items-center gap-3 text-[11px] text-[#888888] pt-1">
+                    <div className="flex items-center gap-3 text-xs text-[#545454] pt-1">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
+                        <Clock className="w-3.5 h-3.5" />
                         {new Date(n.createdAt).toLocaleString()}
                       </span>
 
-                      {n.report?._id && (
+                      {(n.report?._id || n.report) && (
                         <Link
-                          to={`/app/reports/${n.report._id}`}
+                          to={`/reports/${n.report._id || n.report}`}
                           className="font-semibold text-[#276EF1] hover:underline flex items-center gap-1"
                         >
-                          <span>View Report</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <span>View report</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
                       )}
                     </div>
@@ -157,8 +152,7 @@ const NotificationsPage = () => {
                 {!n.read && (
                   <button
                     onClick={() => handleMarkAsRead(n._id)}
-                    className="text-[11px] font-semibold text-[#545454] hover:text-[#000000] p-1.5 rounded-[6px] hover:bg-[#E2E2E2] shrink-0"
-                    title="Mark as read"
+                    className="text-xs font-semibold text-[#545454] hover:text-[#000000] px-2.5 py-1 rounded-[6px] hover:bg-[#F3F3F3] shrink-0 cursor-pointer"
                   >
                     Mark read
                   </button>
@@ -170,8 +164,8 @@ const NotificationsPage = () => {
       ) : (
         <EmptyState
           icon={Bell}
-          title="All caught up!"
-          description="You don't have any notifications right now. Updates on your reports will appear here."
+          title="All caught up"
+          description="Updates on your civic reports will appear here."
         />
       )}
     </div>

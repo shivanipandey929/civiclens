@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
 
 const AlertContext = createContext(null);
@@ -25,41 +26,47 @@ export const AlertProvider = ({ children }) => {
     <AlertContext.Provider value={{ showAlert }}>
       {children}
       {/* Toast Notification Container */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
-        {alerts.map((alert) => {
-          let bg = 'bg-slate-900 text-white';
-          let icon = <Info className="w-5 h-5 text-sky-400 shrink-0" />;
+      <div className="fixed bottom-20 md:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none">
+        <AnimatePresence>
+          {alerts.map((alert) => {
+            let style = 'bg-[#000000] border border-[#262626] text-white';
+            let icon = <Info className="w-5 h-5 text-[#276EF1] shrink-0" />;
 
-          if (alert.type === 'success') {
-            bg = 'bg-slate-900 border border-slate-700 text-white';
-            icon = <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />;
-          } else if (alert.type === 'error') {
-            bg = 'bg-rose-950 border border-rose-600/40 text-rose-100';
-            icon = <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />;
-          } else if (alert.type === 'warning') {
-            bg = 'bg-amber-950 border border-amber-600/40 text-amber-100';
-            icon = <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />;
-          }
+            if (alert.type === 'success') {
+              style = 'bg-[#000000] border border-[#262626] text-white';
+              icon = <CheckCircle2 className="w-5 h-5 text-[#05944F] shrink-0" />;
+            } else if (alert.type === 'error') {
+              style = 'bg-[#E11900] border border-[#E11900] text-white';
+              icon = <AlertCircle className="w-5 h-5 text-white shrink-0" />;
+            } else if (alert.type === 'warning') {
+              style = 'bg-[#000000] border border-[#B76E00] text-white';
+              icon = <AlertTriangle className="w-5 h-5 text-[#F59E0B] shrink-0" />;
+            }
 
-          return (
-            <div
-              key={alert.id}
-              className={`pointer-events-auto flex items-center justify-between gap-3 p-4 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300 animate-slide-up ${bg}`}
-            >
-              <div className="flex items-center gap-3">
-                {icon}
-                <p className="text-sm font-medium leading-snug">{alert.message}</p>
-              </div>
-              <button
-                onClick={() => removeAlert(alert.id)}
-                className="opacity-70 hover:opacity-100 transition-opacity p-1"
-                aria-label="Dismiss notification"
+            return (
+              <motion.div
+                key={alert.id}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+                className={`pointer-events-auto flex items-center justify-between gap-3 p-4 rounded-[12px] shadow-xl ${style}`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          );
-        })}
+                <div className="flex items-center gap-3">
+                  {icon}
+                  <p className="text-xs sm:text-sm font-medium leading-snug">{alert.message}</p>
+                </div>
+                <button
+                  onClick={() => removeAlert(alert.id)}
+                  className="opacity-75 hover:opacity-100 transition-opacity p-1 cursor-pointer"
+                  aria-label="Dismiss notification"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
     </AlertContext.Provider>
   );

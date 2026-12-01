@@ -11,18 +11,43 @@ const generateReportCode = () => {
   return `CVL-${year}-${randomDigits}`;
 };
 
-// @desc    Get live platform aggregate statistics for public homepage
+const MUMBAI_BOUNDS = {
+  minLat: 18.89,
+  maxLat: 19.27,
+  minLng: 72.77,
+  maxLng: 72.99
+};
+
+const isWithinMumbaiBounds = (lat, lng) =>
+  lat >= MUMBAI_BOUNDS.minLat &&
+  lat <= MUMBAI_BOUNDS.maxLat &&
+  lng >= MUMBAI_BOUNDS.minLng &&
+  lng <= MUMBAI_BOUNDS.maxLng;
+
+// @desc    Get live platform aggregate statistics for homepage
 // @route   GET /api/reports/statistics
 // @access  Public
 export const getReportStatistics = async (req, res, next) => {
   try {
-    const [total, resolved, inProgress, verified, critical] = await Promise.all([
+    const [total, resolved, inProgress, verified, critical, resolvedDocs] = await Promise.all([
       Report.countDocuments(),
       Report.countDocuments({ status: 'Resolved' }),
       Report.countDocuments({ status: 'In Progress' }),
       Report.countDocuments({ status: 'Verified' }),
-      Report.countDocuments({ severity: 'Critical' })
+      Report.countDocuments({ severity: 'Critical' }),
+      Report.find({ status: 'Resolved', resolvedAt: { $exists: true } })
+        .select('createdAt resolvedAt')
+        .lean()
     ]);
+
+    let avgResolutionHours = 0;
+    if (resolvedDocs.length > 0) {
+      const totalHours = resolvedDocs.reduce((acc, doc) => {
+        const diff = new Date(doc.resolvedAt) - new Date(doc.createdAt);
+        return acc + Math.max(0.5, diff / (1000 * 60 * 60));
+      }, 0);
+      avgResolutionHours = Math.round((totalHours / resolvedDocs.length) * 10) / 10;
+    }
 
     res.status(200).json({
       success: true,
@@ -32,7 +57,7 @@ export const getReportStatistics = async (req, res, next) => {
         inProgress,
         verified,
         critical,
-        avgResolutionHours: 8.4
+        avgResolutionHours
       }
     });
   } catch (error) {
@@ -53,13 +78,28 @@ export const createReport = async (req, res, next) => {
       longitude,
       latitude,
       addressLabel,
-      imageUrl: directImageUrl
+      imageUrl: directImageUrl,
+      imageBase64
     } = req.body;
 
-    // Handle image upload from multer or direct URL (Photo is optional as per spec)
+    // Handle image upload from multer, base64 payload (capped at 5MB), or direct URL
     let imageUrl = directImageUrl || '';
     if (req.file) {
       imageUrl = `/uploads/${req.file.filename}`;
+    } else if (imageBase64 && typeof imageBase64 === 'string') {
+      if (!imageBase64.startsWith('data:image/')) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid image format. Only JPEG, PNG, and WebP images are allowed.'
+        });
+      }
+      if (Buffer.byteLength(imageBase64, 'utf8') > 7 * 1024 * 1024) {
+        return res.status(400).json({
+          success: false,
+          message: 'Uploaded image exceeds 5MB limit.'
+        });
+      }
+      imageUrl = imageBase64;
     }
 
     if (!title || !description || !category || !severity || !addressLabel) {
@@ -76,6 +116,13 @@ export const createReport = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Valid geographical coordinates (latitude and longitude) are required.'
+      });
+    }
+
+    if (!isWithinMumbaiBounds(lat, lng)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Report location must be inside the supported Mumbai coverage area (lat 18.89–19.27, lng 72.77–72.99).'
       });
     }
 

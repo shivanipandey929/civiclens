@@ -52,7 +52,7 @@ const ResetPasswordPage = () => {
       await resetPassword(token.trim(), password);
       setSuccess(true);
       showAlert('Password reset successfully! You are now logged in.', 'success');
-      setTimeout(() => navigate('/app/dashboard'), 1500);
+      setTimeout(() => navigate('/dashboard', { replace: true }), 1200);
     } catch (err) {
       if (err.code === 'ERR_NETWORK') {
         setErrorMessage('Cannot connect to CivicLens API server at port 5000.');

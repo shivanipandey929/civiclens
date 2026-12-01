@@ -1,53 +1,52 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { FullScreenAppSkeleton } from './LoadingSkeleton';
 
 export const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-slate-500 text-xs">
-        Authenticating session...
-      </div>
-    );
+    return <FullScreenAppSkeleton />;
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const returnUrl = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?returnUrl=${returnUrl}`} state={{ from: location }} replace />;
+  }
+
+  return <Outlet />;
 };
 
 export const AdminRoute = () => {
   const { isAuthenticated, isAdmin, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-slate-500 text-xs">
-        Verifying administrative authorization...
-      </div>
-    );
+    return <FullScreenAppSkeleton />;
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const returnUrl = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?returnUrl=${returnUrl}`} state={{ from: location }} replace />;
   }
 
-  return isAdmin ? <Outlet /> : <Navigate to="/citizen" replace />;
+  return isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
 };
 
 export const FieldRoute = () => {
   const { isAuthenticated, isStaff, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center text-slate-500 text-xs">
-        Verifying field operations authorization...
-      </div>
-    );
+    return <FullScreenAppSkeleton />;
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const returnUrl = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`/login?returnUrl=${returnUrl}`} state={{ from: location }} replace />;
   }
 
-  return isStaff ? <Outlet /> : <Navigate to="/citizen" replace />;
+  return isStaff ? <Outlet /> : <Navigate to="/dashboard" replace />;
 };

@@ -97,9 +97,9 @@ export const CATEGORY_COLORS = {
     label: 'Drainage'
   },
   Other: {
-    color: '#64748B',
-    bg: 'bg-slate-50 text-slate-700 border-slate-200',
-    dot: 'bg-slate-500',
+    color: '#545454',
+    bg: 'bg-[#F3F3F3] text-[#545454] border-[#E2E2E2]',
+    dot: 'bg-[#545454]',
     label: 'Other'
   }
 };
@@ -130,4 +130,48 @@ export const STATUS_STYLES = {
     badge: 'bg-[#FDECEA] text-[#E11900] border-transparent',
     dot: 'bg-[#E11900]'
   }
+};
+
+export const CATEGORY_FALLBACK_IMAGES = {
+  Potholes: '/images/issues/potholes.jpg',
+  'Water Leakage': '/images/issues/water-leakage.jpg',
+  'Damaged Streetlights': '/images/issues/streetlights.jpg',
+  Streetlights: '/images/issues/streetlights.jpg',
+  'Garbage Accumulation': '/images/issues/garbage.jpg',
+  Garbage: '/images/issues/garbage.jpg',
+  'Drainage Issues': '/images/issues/drainage.jpg',
+  Drainage: '/images/issues/drainage.jpg',
+  Other: '/images/issues/other.jpg'
+};
+
+export const getCategoryFallbackImage = (category) =>
+  CATEGORY_FALLBACK_IMAGES[category] || CATEGORY_FALLBACK_IMAGES.Other;
+
+export const resolveReportImage = (url) => {
+  if (!url) return '';
+  if (url.startsWith('/uploads/')) {
+    const base = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    return `${base}${url}`;
+  }
+  return url;
+};
+
+export const getSafeReturnUrl = (location) => {
+  if (!location) return '/dashboard';
+  const params = new URLSearchParams(location.search || '');
+  const rawParam = params.get('returnUrl');
+  const fromState = location.state?.from
+    ? `${location.state.from.pathname || ''}${location.state.from.search || ''}`
+    : null;
+  const candidate = rawParam || fromState || '';
+  const authPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
+  if (
+    candidate &&
+    candidate.startsWith('/') &&
+    !candidate.startsWith('//') &&
+    !authPaths.some((p) => candidate.startsWith(p))
+  ) {
+    return candidate;
+  }
+  return '/dashboard';
 };
